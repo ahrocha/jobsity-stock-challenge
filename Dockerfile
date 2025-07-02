@@ -6,7 +6,7 @@ RUN apt-get update && apt-get install -y \
     zip \
     netcat \
     libzip-dev \
-    && docker-php-ext-install zip sockets
+    && docker-php-ext-install zip sockets pdo_mysql
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
 
