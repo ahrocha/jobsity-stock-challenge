@@ -9,4 +9,31 @@ services:
       - .:/app
     ports:
       - "8080:8080"
+    depends_on:
+      - db
+    env_file:
+      - .env
     command: composer start
+
+  db:
+    image: mariadb:10.5
+    container_name: jobsity-db
+    restart: always
+    environment:
+      MARIADB_DATABASE: ${DB_DATABASE}
+      MARIADB_USER: ${DB_USERNAME}
+      MARIADB_PASSWORD: ${DB_PASSWORD}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD}
+      MARIADB_PORT: ${DB_PORT}
+    volumes:
+      - db_data:/var/lib/mysql
+
+  adminer:
+    image: adminer
+    container_name: jobsity-adminer
+    restart: always
+    ports:
+      - 8888:8080
+
+volumes:
+  db_data:
