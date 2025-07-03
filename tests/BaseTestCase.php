@@ -26,6 +26,8 @@ class BaseTestCase extends PHPUnit_TestCase
     {
         parent::setUp();
 
+        require_once __DIR__ . '/bootstrap.php';
+
         $containerBuilder = new ContainerBuilder();
 
         $dotenv = new Dotenv();
@@ -38,6 +40,8 @@ class BaseTestCase extends PHPUnit_TestCase
         AppFactory::setContainer($container);
 
         $app = AppFactory::create();
+
+        $app->addBodyParsingMiddleware();
 
         $routes = require __DIR__ . '/../app/routes.php';
         $routes($app);
@@ -56,7 +60,6 @@ class BaseTestCase extends PHPUnit_TestCase
         $adminTestingUsername = $_ENV["ADMIN_USERNAME"];
         $adminTestingPassword = $_ENV["ADMIN_PASSWORD"];
 
-
         return 'Basic ' . base64_encode("$adminTestingUsername:$adminTestingPassword");
     }
 
@@ -66,6 +69,7 @@ class BaseTestCase extends PHPUnit_TestCase
      * @param array  $headers
      * @param array  $cookies
      * @param array  $serverParams
+     * @param mixed  $body
      * @return Request
      */
     protected function createRequest(
@@ -73,11 +77,21 @@ class BaseTestCase extends PHPUnit_TestCase
         string $path,
         array $headers = ['HTTP_ACCEPT' => 'application/json'],
         array $cookies = [],
-        array $serverParams = []
+        array $serverParams = [],
+        $body = null
     ): Request {
         $uri = new Uri('', 'localhost', 80, $path);
-        $handle = fopen('php://temp', 'w+');
-        $stream = (new StreamFactory())->createStreamFromResource($handle);
+
+        $streamFactory = new StreamFactory();
+
+        if (is_array($body)) {
+            $stream = $streamFactory->createStream(json_encode($body));
+            $headers['Content-Type'] = 'application/json';
+        } elseif (is_string($body)) {
+            $stream = $streamFactory->createStream($body);
+        } else {
+            $stream = $streamFactory->createStream('');
+        }
 
         $h = new Headers();
         foreach ($headers as $name => $value) {
