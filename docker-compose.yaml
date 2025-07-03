@@ -13,7 +13,7 @@ services:
       - db
     env_file:
       - .env
-    command: composer start
+    command: composer --timeout=0 start
 
   db:
     image: mariadb:10.5
