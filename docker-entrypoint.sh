@@ -17,4 +17,6 @@ if ! nc -z "$DB_HOST" "$DB_PORT"; then
   exit 1
 fi
 
+php migrate.php
+
 exec "$@"
