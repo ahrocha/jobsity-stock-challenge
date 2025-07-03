@@ -18,7 +18,6 @@ $containerBuilder = new ContainerBuilder();
 
 // Import configurations
 $settings = require __DIR__ . '/../config/settings.php';
-$containerBuilder->addDefinitions($settings);
 
 $capsule = new Capsule;
 $capsule->addConnection($settings['db']);

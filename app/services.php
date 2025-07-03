@@ -2,6 +2,11 @@
 declare(strict_types=1);
 
 use DI\ContainerBuilder;
+use App\Domain\Auth\Service\AuthService;
+use App\Domain\User\Repository\UserRepository;
+use App\Domain\User\Service\UserCreator;
+use Psr\Container\ContainerInterface;
+use Firebase\JWT\JWT;
 
 return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
@@ -18,6 +23,27 @@ return function (ContainerBuilder $containerBuilder) {
             ;
 
             return new Swift_Mailer($transport);
+        },
+
+        UserRepository::class => function (ContainerInterface $c) {
+            return new UserRepository();
+        },
+
+        UserCreator::class => function (ContainerInterface $c) {
+            return new UserCreator($c->get(UserRepository::class));
+        },
+
+        AuthService::class => function (ContainerInterface $c) {
+            $jwtSecret = $_ENV['JWT_SECRET'] ?? null;
+
+            if (empty($jwtSecret)) {
+                throw new \RuntimeException('JWT_SECRET environment variable is not set or loaded!');
+            }
+
+            return new AuthService(
+                $c->get(UserRepository::class),
+                $jwtSecret
+            );
         },
     ]);
 
