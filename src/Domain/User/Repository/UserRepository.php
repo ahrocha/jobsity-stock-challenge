@@ -31,6 +31,17 @@ final class UserRepository
     }
 
     /**
+     * Finds a user by their ID.
+     *
+     * @param int $userId The ID of the user to find.
+     * @return User|null The User instance if found, null otherwise.
+     */
+    public function findUserById(int $userId): ?User
+    {
+        return User::find($userId);
+    }
+
+    /**
      * Finds a user by their email address.
      *
      * @param string $email

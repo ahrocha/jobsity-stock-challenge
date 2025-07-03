@@ -8,6 +8,7 @@ use App\Domain\User\Service\UserCreator;
 use App\Domain\Greeting\Service\GreetingService;
 use App\Domain\Health\Service\HealthCheckService;
 use Psr\Container\ContainerInterface;
+use App\Middleware\JwtMiddleware;
 use Firebase\JWT\JWT;
 
 return function (ContainerBuilder $containerBuilder) {
@@ -54,6 +55,19 @@ return function (ContainerBuilder $containerBuilder) {
 
         HealthCheckService::class => function (ContainerInterface $c) {
             return new HealthCheckService();
+        },
+
+        JwtMiddleware::class => function(ContainerInterface $c) {
+            $jwtSecret = $_ENV['JWT_SECRET'] ?? null;
+
+            if (empty($jwtSecret)) {
+                throw new \RuntimeException('JWT_SECRET environment variable is not set or loaded!');
+            }
+
+            return new JwtMiddleware(
+                $jwtSecret,
+                $c->get(UserRepository::class)
+            );
         },
     ]);
 

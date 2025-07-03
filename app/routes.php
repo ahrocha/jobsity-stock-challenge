@@ -7,6 +7,7 @@ use App\Action\Greeting\ByeAction;
 use App\Action\Health\HealthCheckAction;
 use App\Action\Greeting\HelloAction;
 use App\Action\User\UserCreateAction;
+use App\Action\User\UserProfileViewAction;
 use App\Middleware\JwtMiddleware;
 use Slim\App;
 
@@ -20,5 +21,6 @@ return function (App $app) {
     // protected routes
     $app->group('', function ($group) {
         $group->get('/bye/{name}', ByeAction::class);
-    })->add(new JwtMiddleware());
+        $group->get('/profile', UserProfileViewAction::class);
+    })->add(JwtMiddleware::class);
 };
