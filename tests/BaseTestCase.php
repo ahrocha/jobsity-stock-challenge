@@ -49,6 +49,8 @@ class BaseTestCase extends PHPUnit_TestCase
         $auth = require __DIR__ . '/../app/auth.php';
         $auth($app);
 
+        $this->createTestUser();
+
         return $app;
     }
 
@@ -99,5 +101,39 @@ class BaseTestCase extends PHPUnit_TestCase
         }
 
         return new SlimRequest($method, $uri, $h, $cookies, $serverParams, $stream);
+    }
+
+    protected function createTestUser(): void
+    {
+        $email = 'test@example.com';
+        $password = password_hash('123456', PASSWORD_DEFAULT);
+
+        $exists = \Illuminate\Database\Capsule\Manager::table('users')
+            ->where('email', $email)
+            ->exists();
+
+        if (!$exists) {
+            \Illuminate\Database\Capsule\Manager::table('users')->insert([
+                'email' => $email,
+                'password' => $password,
+                'created_at' => date('Y-m-d H:i:s'),
+                'updated_at' => date('Y-m-d H:i:s'),
+            ]);
+        }
+    }
+
+
+    protected function getJwtToken(): string
+    {
+        $payload = [
+            'email' => 'test@example.com',
+            'password' => '123456'
+        ];
+
+        $request = $this->createRequest('POST', '/login', [], [], [], $payload);
+        $response = $this->getAppInstance()->handle($request);
+        $data = json_decode((string) $response->getBody(), true);
+
+        return $data['token'] ?? '';
     }
 }

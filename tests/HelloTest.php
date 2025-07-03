@@ -18,6 +18,11 @@ class HelloTest extends BaseTestCase
     protected $app;
 
     /**
+     * @var string
+     */
+    private string $token;
+
+    /**
      * @throws \Exception
      */
     public function setUp(): void
@@ -25,6 +30,7 @@ class HelloTest extends BaseTestCase
         parent::setUp();
 
         $this->app = $this->getAppInstance();
+        $this->token = $this->getJwtToken();
     }
 
     public function testHelloEndpoint()
@@ -52,17 +58,17 @@ class HelloTest extends BaseTestCase
         $response = $this->app->handle($request);
     }
 
-    public function testByeEndpointWithBasicAuth()
+    public function testByeEndpointWithJwt()
     {
         // Arrange
-        $headers = ['HTTP_ACCEPT' => 'application/json', 'Authorization' => $this->getAuthorizationHeader()];
-        $request = $this->createRequest('GET', '/bye/My Name', $headers);
+        $headers = ['Authorization' => "Bearer {$this->token}"];
+        $request = $this->createRequest('GET', '/bye/TestMe', $headers);
 
         // Act
         $response = $this->app->handle($request);
         $body = (string) $response->getBody();
 
         // Assert
-        $this->assertEquals("Bye, My Name", $body);
+        $this->assertEquals("Bye, TestMe", $body);
     }
 }

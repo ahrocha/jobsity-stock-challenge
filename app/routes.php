@@ -6,6 +6,7 @@ use App\AuthController;
 use App\HelloController;
 use App\HealthController;
 use App\UserController;
+use App\Middleware\JwtMiddleware;
 use Slim\App;
 
 return function (App $app) {
@@ -14,6 +15,9 @@ return function (App $app) {
     $app->get('/health', HealthController::class . ':check');
     $app->post('/users', UserController::class . ':create');
     $app->post('/login', AuthController::class . ':login');
+
     // protected routes
-    $app->get('/bye/{name}', HelloController::class . ':bye');
+    $app->group('', function ($group) {
+        $group->get('/bye/{name}', HelloController::class . ':bye');
+    })->add(new JwtMiddleware());
 };

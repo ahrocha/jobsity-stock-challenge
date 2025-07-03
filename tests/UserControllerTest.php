@@ -26,7 +26,7 @@ class UserControllerTest extends BaseTestCase
     public function testUserCreation()
     {
         $payload = [
-            'email' => 'test@example.com',
+            'email' => 'newuser@example.com',
             'password' => '123456'
         ];
         $request = $this->createRequest('POST', '/users', [], [], [], $payload);
@@ -36,9 +36,9 @@ class UserControllerTest extends BaseTestCase
 
         $this->assertEquals(201, $response->getStatusCode());
         $this->assertArrayHasKey('id', $body);
-        $this->assertEquals('test@example.com', $body['email']);
+        $this->assertEquals('newuser@example.com', $body['email']);
 
-        $this->assertDatabaseHas('users', ['email' => 'test@example.com']);
+        $this->assertDatabaseHas('users', ['email' => 'newuser@example.com']);
     }
 
     protected function assertDatabaseHas(string $table, array $data): void

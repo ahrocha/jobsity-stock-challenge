@@ -17,5 +17,4 @@ $capsule->bootEloquent();
 
 foreach (glob(__DIR__ . '/../database/migrations/*.php') as $file) {
     require $file;
-    echo "Migration executed: " . basename($file) . PHP_EOL;
 }
