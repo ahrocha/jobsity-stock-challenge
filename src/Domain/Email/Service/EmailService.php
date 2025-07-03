@@ -56,9 +56,8 @@ final class EmailService
             $quoteData['low'] ?? 'N/A',
             $quoteData['close']
         );
-
         $message = (new Swift_Message('Hello from PHP Challenge'))
-            ->setFrom(['phpchallenge@jobsity.io' => 'PHP Challenge'])
+            ->setFrom([$_ENV['MAILER_FROM_ADDRESS'] ?? 'phpchallenge@jobsity.io' => $_ENV['MAILER_FROM_NAME'] ?? 'PHP Challenge'])
             ->setTo([$user->email])
             ->setBody($body, 'text/plain');
 

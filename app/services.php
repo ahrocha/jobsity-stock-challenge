@@ -24,8 +24,9 @@ return function (ContainerBuilder $containerBuilder) {
             $port = intval($_ENV['MAILER_PORT']) ?? 465;
             $username = $_ENV['MAILER_USERNAME'] ?? 'test';
             $password = $_ENV['MAILER_PASSWORD'] ?? 'test';
+            $encryption = $_ENV['MAILER_ENCRYPTION'] ?? 'tls';
 
-            $transport = (new Swift_SmtpTransport($host, $port))
+            $transport = (new Swift_SmtpTransport($host, $port, $encryption))
                 ->setUsername($username)
                 ->setPassword($password)
             ;
@@ -95,8 +96,8 @@ return function (ContainerBuilder $containerBuilder) {
         },
 
         EmailService::class => function (ContainerInterface $c) {
-            $senderEmail = $_ENV['MAIL_FROM_ADDRESS'] ?? 'phpchallenge@jobsity.io';
-            $senderName = $_ENV['MAIL_FROM_NAME'] ?? 'PHP Challenge';
+            $senderEmail = $_ENV['MAILEN_FROM_ADDRESS'] ?? 'phpchallenge@jobsity.io';
+            $senderName = $_ENV['MAILEN_FROM_NAME'] ?? 'PHP Challenge';
 
             return new EmailService(
                 $c->get(Swift_Mailer::class),
