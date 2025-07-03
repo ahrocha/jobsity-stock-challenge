@@ -6,6 +6,7 @@ use App\Action\Auth\AuthLoginAction;
 use App\Action\Greeting\ByeAction;
 use App\Action\Health\HealthCheckAction;
 use App\Action\Greeting\HelloAction;
+use App\Action\History\GetQueryHistoryAction;
 use App\Action\User\UserCreateAction;
 use App\Action\User\UserProfileViewAction;
 use App\Action\Stock\GetStockQuoteAction;
@@ -24,5 +25,6 @@ return function (App $app) {
         $group->get('/bye/{name}', ByeAction::class);
         $group->get('/profile', UserProfileViewAction::class);
         $group->get('/stock', GetStockQuoteAction::class);
+        $group->get('/history', GetQueryHistoryAction::class);
     })->add(JwtMiddleware::class);
 };

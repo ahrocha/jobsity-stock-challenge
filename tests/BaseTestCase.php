@@ -122,7 +122,6 @@ class BaseTestCase extends PHPUnit_TestCase
         }
     }
 
-
     protected function getJwtToken(): string
     {
         $payload = [

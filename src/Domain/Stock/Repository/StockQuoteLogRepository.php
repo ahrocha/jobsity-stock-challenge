@@ -7,6 +7,7 @@ namespace App\Domain\Stock\Repository;
 use App\Model\StockQuoteLog;
 use App\Model\User;
 use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Collection;
 
 final class StockQuoteLogRepository
 {
@@ -27,5 +28,12 @@ final class StockQuoteLogRepository
             'close_price' => $quoteData['close'] ?? null,
             'queried_at' => Carbon::now(),
         ]);
+    }
+
+    public function findLogsByUserIdOrderedByDate(int $userId): Collection
+    {
+        return StockQuoteLog::where('user_id', $userId)
+                            ->orderBy('created_at', 'desc')
+                            ->get();
     }
 }

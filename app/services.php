@@ -11,6 +11,8 @@ use App\Action\Stock\GetStockQuoteAction;
 use App\Domain\Stock\Service\StockQuoteService;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Domain\Email\Service\EmailService;
+use App\Action\History\GetQueryHistoryAction;
+use App\Domain\History\Service\QueryHistoryService;
 use GuzzleHttp\Client as HttpClient;
 use Psr\Container\ContainerInterface;
 use App\Middleware\JwtMiddleware;
@@ -103,6 +105,18 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(Swift_Mailer::class),
                 $senderEmail,
                 $senderName
+            );
+        },
+
+        QueryHistoryService::class => function (ContainerInterface $c) {
+            return new QueryHistoryService(
+                $c->get(StockQuoteLogRepository::class)
+            );
+        },
+
+        GetQueryHistoryAction::class => function (ContainerInterface $c) {
+            return new GetQueryHistoryAction(
+                $c->get(QueryHistoryService::class)
             );
         },
     ]);
