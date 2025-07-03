@@ -13,7 +13,8 @@
         "php-amqplib/php-amqplib": "^3.0",
         "ext-json": "*",
         "illuminate/database": "^8.83",
-        "firebase/php-jwt": "^6.11"
+        "firebase/php-jwt": "^6.11",
+        "guzzlehttp/guzzle": "^7.8"
     },
     "scripts": {
         "start": "php -S 0.0.0.0:8080 -t public",
