@@ -5,6 +5,7 @@ use DI\ContainerBuilder;
 use App\Domain\Auth\Service\AuthService;
 use App\Domain\User\Repository\UserRepository;
 use App\Domain\User\Service\UserCreator;
+use App\Domain\Greeting\Service\GreetingService;
 use Psr\Container\ContainerInterface;
 use Firebase\JWT\JWT;
 
@@ -44,6 +45,10 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(UserRepository::class),
                 $jwtSecret
             );
+        },
+
+        GreetingService::class => function (ContainerInterface $c) {
+            return new GreetingService();
         },
     ]);
 
