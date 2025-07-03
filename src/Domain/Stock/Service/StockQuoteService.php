@@ -15,18 +15,18 @@ final class StockQuoteService
 {
     private HttpClient $httpClient;
     private StockQuoteLogRepository $logRepository;
-    // private EmailService $emailService;
+    private EmailService $emailService;
     private string $stooqApiUrl;
 
     public function __construct(
         HttpClient $httpClient,
         StockQuoteLogRepository $logRepository,
-        // EmailService $emailService,
+        EmailService $emailService,
         string $stooqApiUrl
     ) {
         $this->httpClient = $httpClient;
         $this->logRepository = $logRepository;
-        // $this->emailService = $emailService;
+        $this->emailService = $emailService;
         $this->stooqApiUrl = $stooqApiUrl;
     }
 
@@ -50,7 +50,7 @@ final class StockQuoteService
         $this->logRepository->saveLog($user, $quoteData);
 
         try {
-            // $this->emailService->sendStockQuoteEmail($user, $quoteData);
+            $this->emailService->sendStockQuoteEmail($user, $quoteData);
         } catch (\Throwable $e) {
             error_log('Failed to send stock quote email: ' . $e->getMessage());
         }

@@ -10,7 +10,7 @@ use App\Domain\Health\Service\HealthCheckService;
 use App\Action\Stock\GetStockQuoteAction;
 use App\Domain\Stock\Service\StockQuoteService;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
-// use App\Domain\Email\Service\EmailService;
+use App\Domain\Email\Service\EmailService;
 use GuzzleHttp\Client as HttpClient;
 use Psr\Container\ContainerInterface;
 use App\Middleware\JwtMiddleware;
@@ -83,7 +83,7 @@ return function (ContainerBuilder $containerBuilder) {
             return new StockQuoteService(
                 $c->get(HttpClient::class),
                 $c->get(StockQuoteLogRepository::class),
-                // $c->get(EmailService::class),
+                $c->get(EmailService::class),
                 $stooqApiUrl
             );
         },
@@ -94,6 +94,16 @@ return function (ContainerBuilder $containerBuilder) {
             );
         },
 
+        EmailService::class => function (ContainerInterface $c) {
+            $senderEmail = $_ENV['MAIL_FROM_ADDRESS'] ?? 'phpchallenge@jobsity.io';
+            $senderName = $_ENV['MAIL_FROM_NAME'] ?? 'PHP Challenge';
+
+            return new EmailService(
+                $c->get(Swift_Mailer::class),
+                $senderEmail,
+                $senderName
+            );
+        },
     ]);
 
 };
