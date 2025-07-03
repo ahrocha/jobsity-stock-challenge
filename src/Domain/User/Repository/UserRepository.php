@@ -24,8 +24,20 @@ final class UserRepository
      * @param array $userData User data to be saved, typically including 'email' and 'password'.
      * @return User The created User instance.
      */
+
     public function createUser(array $userData): User
     {
         return User::create($userData);
+    }
+
+    /**
+     * Finds a user by their email address.
+     *
+     * @param string $email
+     * @return object|null The user object if found, null otherwise.
+     */
+    public function findUserByEmail(string $email): ?object
+    {
+        return User::where('email', $email)->first();
     }
 }

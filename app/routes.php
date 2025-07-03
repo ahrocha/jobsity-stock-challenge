@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Action\AuthController;
+use App\Action\Auth\AuthLoginAction;
 use App\Action\HelloController;
 use App\Action\HealthController;
 use App\Action\User\UserCreateAction;
@@ -14,7 +14,7 @@ return function (App $app) {
     $app->get('/hello/{name}', HelloController::class . ':hello');
     $app->get('/health', HealthController::class . ':check');
     $app->post('/users', UserCreateAction::class);
-    $app->post('/login', AuthController::class . ':login');
+    $app->post('/login', AuthLoginAction::class);
 
     // protected routes
     $app->group('', function ($group) {
