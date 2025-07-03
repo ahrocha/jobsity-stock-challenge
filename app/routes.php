@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Action\Auth\AuthLoginAction;
 use App\Action\Greeting\ByeAction;
-use App\HealthController;
+use App\Action\Health\HealthCheckAction;
 use App\Action\Greeting\HelloAction;
 use App\Action\User\UserCreateAction;
 use App\Middleware\JwtMiddleware;
@@ -13,7 +13,7 @@ use Slim\App;
 return function (App $app) {
     // unprotected routes
     $app->get('/hello/{name}', HelloAction::class);
-    $app->get('/health', HealthController::class . ':check');
+    $app->get('/health', HealthCheckAction::class);
     $app->post('/users', UserCreateAction::class);
     $app->post('/login', AuthLoginAction::class);
 

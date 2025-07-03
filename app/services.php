@@ -6,6 +6,7 @@ use App\Domain\Auth\Service\AuthService;
 use App\Domain\User\Repository\UserRepository;
 use App\Domain\User\Service\UserCreator;
 use App\Domain\Greeting\Service\GreetingService;
+use App\Domain\Health\Service\HealthCheckService;
 use Psr\Container\ContainerInterface;
 use Firebase\JWT\JWT;
 
@@ -49,6 +50,10 @@ return function (ContainerBuilder $containerBuilder) {
 
         GreetingService::class => function (ContainerInterface $c) {
             return new GreetingService();
+        },
+
+        HealthCheckService::class => function (ContainerInterface $c) {
+            return new HealthCheckService();
         },
     ]);
 
