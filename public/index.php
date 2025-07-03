@@ -35,6 +35,9 @@ AppFactory::setContainer($container);
 
 $app = AppFactory::create();
 
+// Add JSON parsing middleware
+$app->addBodyParsingMiddleware();
+
 // Register routes
 $routes = require __DIR__ . '/../app/routes.php';
 $routes($app);
