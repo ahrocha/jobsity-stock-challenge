@@ -4,13 +4,21 @@ declare(strict_types=1);
 
 use App\Action\History\GetQueryHistoryAction;
 use App\Action\Stock\GetStockQuoteAction;
+use App\Application\Command\SendStockQuoteEmailCommand;
+use App\Console\RunConsumerCommand;
 use App\Domain\Auth\Service\AuthService;
-use App\Domain\Email\Service\EmailService;
+use App\Domain\Email\Factory\StockQuoteEmailMessageFactory;
+use App\Domain\Email\Interface\EmailMessageFactoryInterface;
+use App\Domain\Email\Service\EmailSender;
 use App\Domain\Greeting\Service\GreetingService;
 use App\Domain\Health\Service\HealthCheckService;
 use App\Domain\History\Service\QueryHistoryService;
-use App\Domain\MessageBroker\Interfaces\PublisherInterface;
+use App\Domain\MessageBroker\Consumer\RabbitMQConsumer;
+use App\Domain\MessageBroker\Interface\ConsumerInterface;
+use App\Domain\MessageBroker\Interface\PublisherInterface;
 use App\Domain\MessageBroker\Publisher\RabbitMQPublisher;
+use App\Domain\Stock\Client\StooqApiClient;
+use App\Domain\Stock\Mapper\StooqCsvToStockQuoteMapper;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Domain\Stock\Service\StockQuoteService;
 use App\Domain\User\Repository\UserRepository;
@@ -20,9 +28,6 @@ use DI\ContainerBuilder;
 use GuzzleHttp\Client as HttpClient;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
-use App\Console\RunConsumerCommand;
-use App\Domain\MessageBroker\Consumer\RabbitMQConsumer;
-use App\Domain\MessageBroker\Interfaces\ConsumerInterface;
 
 return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
@@ -84,17 +89,39 @@ return function (ContainerBuilder $containerBuilder) {
             );
         },
 
-        StockQuoteService::class => function (ContainerInterface $c) {
+        EmailSender::class => function (ContainerInterface $c) {
+            return new EmailSender($c->get(Swift_Mailer::class));
+        },
+
+        EmailMessageFactoryInterface::class => function (ContainerInterface $c) {
+            $fromAddress = $_ENV['MAIL_FROM_ADDRESS'] ?? 'phpchallenge@jobsity.io';
+            $fromName = $_ENV['MAIL_FROM_NAME'] ?? 'PHP Challenge';
+            return new StockQuoteEmailMessageFactory($fromAddress, $fromName);
+        },
+
+        StooqCsvToStockQuoteMapper::class => function (ContainerInterface $c) {
+            return new StooqCsvToStockQuoteMapper();
+        },
+
+        StooqApiClient::class => function (ContainerInterface $c) {
             $stooqApiUrl = $_ENV['STOOQ_API_URL'];
             if (empty($stooqApiUrl)) {
                 throw new \RuntimeException('STOOQ_API_URL environment variable is not set!');
             }
-            return new StockQuoteService(
+            return new StooqApiClient(
                 $c->get(HttpClient::class),
-                $c->get(StockQuoteLogRepository::class),
-                $c->get(EmailService::class),
-                $c->get(PublisherInterface::class),
+                $c->get(StooqCsvToStockQuoteMapper::class),
                 $stooqApiUrl
+            );
+        },
+
+        StockQuoteService::class => function (ContainerInterface $c) {
+            return new StockQuoteService(
+                $c->get(StooqApiClient::class),
+                $c->get(App\Domain\Stock\Repository\StockQuoteLogRepository::class),
+                $c->get(EmailSender::class),
+                $c->get(PublisherInterface::class),
+                $c->get(EmailMessageFactoryInterface::class)
             );
         },
 
@@ -104,11 +131,11 @@ return function (ContainerBuilder $containerBuilder) {
             );
         },
 
-        EmailService::class => function (ContainerInterface $c) {
+        EmailSender::class => function (ContainerInterface $c) {
             $senderEmail = $_ENV['MAILEN_FROM_ADDRESS'] ?? 'phpchallenge@jobsity.io';
             $senderName = $_ENV['MAILEN_FROM_NAME'] ?? 'PHP Challenge';
 
-            return new EmailService(
+            return new EmailSender(
                 $c->get(Swift_Mailer::class),
                 $senderEmail,
                 $senderName
@@ -164,8 +191,8 @@ return function (ContainerBuilder $containerBuilder) {
             if ($rmqEnabled) {
                 return new RabbitMQConsumer(
                     $c->get(AMQPStreamConnection::class),
-                    $queueName,
-                    $c
+                    $c,
+                    $queueName
                 );
             } else {
                 return new class() implements ConsumerInterface {
@@ -181,6 +208,14 @@ return function (ContainerBuilder $containerBuilder) {
         RunConsumerCommand::class => function (ContainerInterface $c) {
             return new RunConsumerCommand(
                 $c
+            );
+        },
+
+        SendStockQuoteEmailCommand::class => function (ContainerInterface $c) {
+            return new SendStockQuoteEmailCommand(
+                $c->get(EmailSender::class),
+                $c->get(App\Domain\User\Repository\UserRepository::class),
+                $c->get(EmailMessageFactoryInterface::class)
             );
         },
     ]);

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace App\Domain\MessageBroker\Interfaces;
+namespace App\Domain\MessageBroker\Interface;
 
 interface ConsumerInterface
 {

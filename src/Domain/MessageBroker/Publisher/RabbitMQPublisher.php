@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\MessageBroker\Publisher;
 
-use App\Domain\MessageBroker\Interfaces\PublisherInterface;
+use App\Domain\MessageBroker\Interface\PublisherInterface;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
 use RuntimeException;

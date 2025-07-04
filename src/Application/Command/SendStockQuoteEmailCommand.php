@@ -4,7 +4,8 @@ declare(strict_types=1);
 
 namespace App\Application\Command;
 
-use App\Domain\Email\Service\EmailService;
+use App\Domain\Email\Interface\EmailMessageFactoryInterface;
+use App\Domain\Email\Service\EmailSender;
 use App\Domain\User\Repository\UserRepository;
 use App\Model\User;
 use InvalidArgumentException;
@@ -12,15 +13,18 @@ use RuntimeException;
 
 final class SendStockQuoteEmailCommand
 {
-    private EmailService $emailService;
+    private EmailSender $emailSender;
     private UserRepository $userRepository;
+    private EmailMessageFactoryInterface $emailMessageFactory;
 
     public function __construct(
-        EmailService $emailService,
-        UserRepository $userRepository
+        EmailSender $emailSender,
+        UserRepository $userRepository,
+        EmailMessageFactoryInterface $emailMessageFactory
     ) {
-        $this->emailService = $emailService;
+        $this->emailSender = $emailSender;
         $this->userRepository = $userRepository;
+        $this->emailMessageFactory = $emailMessageFactory;
     }
 
     /**
@@ -30,7 +34,6 @@ final class SendStockQuoteEmailCommand
      */
     public function handle(array $payload): void
     {
-        // Validar payload
         if (empty($payload['user_id']) || empty($payload['quote_data'])) {
             throw new InvalidArgumentException('Payload for SendStockQuoteEmailCommand is incomplete.');
         }
@@ -42,6 +45,11 @@ final class SendStockQuoteEmailCommand
             throw new RuntimeException(sprintf('User with ID %d not found for email command.', $payload['user_id']));
         }
 
-        $this->emailService->sendStockQuoteEmail($user, $payload['quote_data']);
+        $emailMessage = $this->emailMessageFactory->create([
+            'user' => $user,
+            'quote_data' => $payload['quote_data']
+        ]);
+
+        $this->emailSender->sendEmail($emailMessage);
     }
 }

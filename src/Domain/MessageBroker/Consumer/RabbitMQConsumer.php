@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\MessageBroker\Consumer;
 
+use App\Domain\MessageBroker\Interface\ConsumerInterface;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
-use App\Domain\MessageBroker\Interfaces\ConsumerInterface;
 use Psr\Container\ContainerInterface;
 use RuntimeException;
 
@@ -18,8 +18,8 @@ final class RabbitMQConsumer implements ConsumerInterface
 
     public function __construct(
         AMQPStreamConnection $connection,
-        string $defaultQueueName = 'command_queue',
-        ContainerInterface $container
+        ContainerInterface $container,
+        string $defaultQueueName = 'command_queue'
     ) {
         $this->connection = $connection;
         $this->defaultQueueName = $defaultQueueName;
@@ -58,7 +58,6 @@ final class RabbitMQConsumer implements ConsumerInterface
 
                     echo " [x] Command executed successfully: {$commandClass}::{$commandMethod}\n";
                     $msg->ack();
-
                 } catch (\Throwable $e) {
                     error_log(sprintf('Consumer: Failed to process message %s: %s', $msg->body, $e->getMessage()));
                     $msg->reject(true);
