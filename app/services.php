@@ -13,6 +13,7 @@ use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Domain\Stock\Service\StockQuoteService;
 use App\Domain\User\Repository\UserRepository;
 use App\Domain\User\Service\UserCreator;
+use App\Domain\MessageBroker\Interfaces\PublisherInterface;
 use App\Domain\MessageBroker\Publisher\RabbitMQPublisher;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use App\Domain\MessageBroker\Consumer\StockQuoteEmailConsumer;
@@ -90,7 +91,7 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(HttpClient::class),
                 $c->get(StockQuoteLogRepository::class),
                 $c->get(EmailService::class),
-                $c->get(RabbitMQPublisher::class),
+                $c->get(PublisherInterface::class),
                 $stooqApiUrl
             );
         },
@@ -134,12 +135,24 @@ return function (ContainerBuilder $containerBuilder) {
             return new AMQPStreamConnection($host, $port, $user, $password, $vhost);
         },
 
-        RabbitMQPublisher::class => function (ContainerInterface $c) {
+        PublisherInterface::class => function (ContainerInterface $c) {
+            $rmqEnabled = filter_var($_ENV['RMQ_ENABLED'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
             $queueName = 'stock_quote_emails';
-            return new RabbitMQPublisher(
-                $c->get(AMQPStreamConnection::class),
-                $queueName
-            );
+
+            if ($rmqEnabled) {
+                return new RabbitMQPublisher(
+                    $c->get(AMQPStreamConnection::class),
+                    $queueName
+                );
+            } else {
+                return new class implements PublisherInterface {
+                    public function publish(array $data, ?string $routingKey = null): void
+                    {
+                        // NoOp implementation for when queue is not enabled
+                        error_log('Message publishing is disabled (RabbitMQ not enabled). Message: ' . json_encode($data));
+                    }
+                };
+            }
         },
 
         StockQuoteEmailConsumer::class => function (ContainerInterface $c) {
@@ -151,6 +164,5 @@ return function (ContainerBuilder $containerBuilder) {
                 $queueName
             );
         },
-
     ]);
 };

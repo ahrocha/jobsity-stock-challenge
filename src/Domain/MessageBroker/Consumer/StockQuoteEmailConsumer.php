@@ -9,33 +9,36 @@ use PhpAmqpLib\Message\AMQPMessage;
 use App\Domain\Email\Service\EmailService;
 use App\Domain\User\Repository\UserRepository;
 use App\Model\User;
+use App\Domain\MessageBroker\Interfaces\ConsumerInterface;
 
-final class StockQuoteEmailConsumer
+final class StockQuoteEmailConsumer implements ConsumerInterface
 {
     private AMQPStreamConnection $connection;
     private EmailService $emailService;
     private UserRepository $userRepository;
-    private string $queueName;
+    private string $defaultQueueName;
 
     public function __construct(
         AMQPStreamConnection $connection,
         EmailService $emailService,
         UserRepository $userRepository,
-        string $queueName
+        string $defaultQueueName
     ) {
         $this->connection = $connection;
         $this->emailService = $emailService;
         $this->userRepository = $userRepository;
-        $this->queueName = $queueName;
-    }
+        $this->defaultQueueName = $defaultQueueName;
+    }   
 
-    public function startConsuming(): void
+    public function startConsuming(?string $queueName = null): void
     {
+        $queueName = $queueName ?? $this->defaultQueueName;
+
         echo " Waiting for messages. To exit press CTRL+C\n";
 
         try {
             $channel = $this->connection->channel();
-            $channel->queue_declare($this->queueName, false, true, false, false);
+            $channel->queue_declare($queueName, false, true, false, false);
 
             $callback = function (AMQPMessage $msg) use ($channel) {
                 echo ' [x] Received ', $msg->body, "\n";
@@ -60,7 +63,7 @@ final class StockQuoteEmailConsumer
                 }
             };
 
-            $channel->basic_consume($this->queueName, '', false, false, false, false, $callback);
+            $channel->basic_consume($queueName, '', false, false, false, false, $callback);
 
             while ($channel->is_consuming()) {
                 $channel->wait();

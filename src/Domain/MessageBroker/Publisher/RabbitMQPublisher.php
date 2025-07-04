@@ -6,30 +6,34 @@ namespace App\Domain\MessageBroker\Publisher;
 
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
+use App\Domain\MessageBroker\Interfaces\PublisherInterface;
 use RuntimeException;
 
-final class RabbitMQPublisher
+final class RabbitMQPublisher implements PublisherInterface
 {
     private AMQPStreamConnection $connection;
-    private string $queueName;
+    private string $defaultQueueName;
 
     public function __construct(AMQPStreamConnection $connection, string $queueName)
     {
         $this->connection = $connection;
-        $this->queueName = $queueName;
+        $this->defaultQueueName = $queueName;
     }
 
     /**
      * @param array $data
+     * @param string|null $routingKey
      * @throws RuntimeException
      */
-    public function publish(array $data): void
+    public function publish(array $data, ?string $routingKey = null): void
     {
+        $queueName = $routingKey ?? $this->defaultQueueName;
+
         try {
             $channel = $this->connection->channel();
 
             $channel->queue_declare(
-                $this->queueName,
+                $queueName,
                 false, // passive
                 true,  // durable
                 false, // exclusive
@@ -41,7 +45,7 @@ final class RabbitMQPublisher
                 ['content_type' => 'application/json', 'delivery_mode' => AMQPMessage::DELIVERY_MODE_PERSISTENT]
             );
 
-            $channel->basic_publish($msg, '', $this->queueName);
+            $channel->basic_publish($msg, '', $queueName);
 
             $channel->close();
         } catch (\Throwable $e) {

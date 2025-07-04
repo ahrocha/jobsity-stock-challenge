@@ -6,7 +6,7 @@ namespace App\Domain\Stock\Service;
 
 use App\Domain\Email\Service\EmailService;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
-use App\Domain\MessageBroker\Publisher\RabbitMQPublisher;
+use App\Domain\MessageBroker\Interfaces\PublisherInterface;
 use App\Model\User;
 use GuzzleHttp\Client as HttpClient;
 use InvalidArgumentException;
@@ -17,20 +17,20 @@ final class StockQuoteService
     private HttpClient $httpClient;
     private StockQuoteLogRepository $logRepository;
     private EmailService $emailService;
-    private RabbitMQPublisher $rabbitMQPublisher;
+    private PublisherInterface $publisherInterface;
     private string $stooqApiUrl;
 
     public function __construct(
         HttpClient $httpClient,
         StockQuoteLogRepository $logRepository,
         EmailService $emailService,
-        RabbitMQPublisher $rabbitMQPublisher,
+        PublisherInterface $publisherInterface,
         string $stooqApiUrl
     ) {
         $this->httpClient = $httpClient;
         $this->logRepository = $logRepository;
         $this->emailService = $emailService;
-        $this->rabbitMQPublisher = $rabbitMQPublisher;
+        $this->publisherInterface = $publisherInterface;
         $this->stooqApiUrl = $stooqApiUrl;
     }
 
@@ -56,7 +56,7 @@ final class StockQuoteService
         try {
             // if env RMQ_ENABLED = 1, send to RabbitMQ
             if (getenv('RMQ_ENABLED') === '1') {
-                $this->rabbitMQPublisher->publish([
+                $this->publisherInterface->publish([
                     'user_id' => $user->id,
                     'stock_symbol' => $quoteData['symbol'],
                     'quote' => $quoteData,
