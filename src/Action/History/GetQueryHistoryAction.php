@@ -9,6 +9,7 @@ use App\Model\User;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Slim\Exception\HttpInternalServerErrorException;
+use Slim\Exception\HttpBadRequestException;
 
 final class GetQueryHistoryAction
 {
@@ -27,6 +28,7 @@ final class GetQueryHistoryAction
      */
     public function __invoke(Request $request, Response $response): Response
     {
+
         /** @var User $user */
         $user = $request->getAttribute('user');
 
@@ -34,14 +36,28 @@ final class GetQueryHistoryAction
             throw new HttpInternalServerErrorException($request, 'Authenticated user not found in request.');
         }
 
-        try {
-            $historyData = $this->queryHistoryService->getHistoryForUser($user);
+        $queryParams = $request->getQueryParams();
 
-            $response->getBody()->write(json_encode($historyData));
+        $limit = (int)($queryParams['limit'] ?? 10);
+        $page = (int)($queryParams['page'] ?? 1);
+
+        if ($limit <= 0) {
+            throw new HttpBadRequestException($request, 'Limit parameter must be a positive integer.');
+        }
+        if ($page <= 0) {
+            throw new HttpBadRequestException($request, 'Page parameter must be a positive integer.');
+        }
+
+        try {
+            $paginatedHistoryData = $this->queryHistoryService->getPaginatedHistoryForUser($user, $page, $limit);
+
+            $response->getBody()->write(json_encode($paginatedHistoryData));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(200);
 
+        } catch (HttpBadRequestException $e) {
+            throw $e;
         } catch (\Throwable $e) {
-            throw new HttpInternalServerErrorException($request, 'An unexpected error occurred while fetching query history.', $e);
+            throw new HttpInternalServerErrorException($request, 'An unexpected error occurred while fetching paginated query history.', $e);
         }
     }
 }

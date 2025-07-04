@@ -30,10 +30,21 @@ final class StockQuoteLogRepository
         ]);
     }
 
-    public function findLogsByUserIdOrderedByDate(int $userId): Collection
+    public function findLogsByUserIdOrderedByDate(int $userId, int $limit, int $offset = 0): Collection
     {
         return StockQuoteLog::where('user_id', $userId)
                             ->orderBy('created_at', 'desc')
+                            ->limit($limit)
+                            ->offset($offset)
                             ->get();
+    }
+
+    /**
+     * @param int $userId
+     * @return int
+     */
+    public function countLogsByUserId(int $userId): int
+    {
+        return StockQuoteLog::where('user_id', $userId)->count();
     }
 }

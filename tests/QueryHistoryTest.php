@@ -20,12 +20,36 @@ class QueryHistoryTest extends BaseTestCase
      */
     protected $app;
 
-    private string $testUserEmail = 'test@example.com';
+    private array $testUser = ['email' => 'test-pagination@example.com', 'password' => '123456'];
+    private array $testUserWith12Stocks = ['email' => 'user-with-15-stocks@example.com', 'password' => '123456'];
 
     public function setUp(): void
     {
         parent::setUp();
         $this->app = $this->getAppInstance();
+        $this->createTestUser($this->testUser['email'], $this->testUser['password']);
+
+        // Create a user with 15 stock quotes for pagination tests
+        $testUser = $this->testUserWith12Stocks;
+        $this->createTestUser($testUser['email'], $testUser['password']);
+
+        /** @var User $user */
+        $user = User::where('email', $testUser['email'])->first();
+        $this->assertNotNull($user);
+
+        // delete existing stock quote logs for the user
+        Capsule::table('stock_quote_logs')->where('user_id', $user->id)->delete();
+
+        // Create 12 stock quote logs for the user
+        for ($i = 1; $i <= 12; $i++) {
+            $this->createStockQuoteLogs($user->id, [
+                [
+                    'stock_symbol' => 'STOOQ' . $i . '.US',
+                    'close_price' => 100.00 + $i,
+                    'created_at' => Carbon::now()->addMinutes($i),
+                ],
+            ]);
+        }
     }
 
     /**
@@ -35,17 +59,22 @@ class QueryHistoryTest extends BaseTestCase
     private function createStockQuoteLogs(int $userId, array $logsData): void
     {
         foreach ($logsData as $data) {
-            StockQuoteLog::create(array_merge([
-                'user_id' => $userId,
-                'stock_symbol' => 'TEST.US',
-                'stock_name' => 'TEST COMPANY',
-                'open_price' => 100.00,
-                'high_price' => 101.00,
-                'low_price' => 99.00,
-                'close_price' => 100.50,
-                'created_at' => Carbon::now(), // `queried_at` é `created_at` no modelo agora
-                'updated_at' => Carbon::now(),
-            ], $data));
+            $log = new StockQuoteLog();
+
+            $log->timestamps = false;
+
+            $log->user_id = $userId;
+            $log->stock_symbol = $data['stock_symbol'] ?? 'TEST.US';
+            $log->stock_name = $data['stock_name'] ?? 'TEST COMPANY';
+            $log->open_price = $data['open_price'] ?? 100.00;
+            $log->high_price = $data['high_price'] ?? 101.00;
+            $log->low_price = $data['low_price'] ?? 99.00;
+            $log->close_price = $data['close_price'] ?? 100.50;
+
+            $log->created_at = $data['created_at'];
+            $log->updated_at = $data['updated_at'] ?? $data['created_at']; // Use created_at se updated_at não for fornecido
+
+            $log->save();
         }
     }
 
@@ -54,17 +83,17 @@ class QueryHistoryTest extends BaseTestCase
         // --- ARRANGE ---
 
         /** @var User $user */
-        $user = User::where('email', $this->testUserEmail)->first();
+        $user = User::where('email', $this->testUser['email'])->first();
         $this->assertNotNull($user, "Test user should exist in database.");
 
         $this->createStockQuoteLogs($user->id, [
-            [ // newer
+            [ // Newer
                 'stock_symbol' => 'GOOG.US',
                 'stock_name' => 'ALPHABET',
                 'close_price' => 150.45,
                 'created_at' => Carbon::now()->addSeconds(2),
             ],
-            [ // Log do meio
+            [ // Middle
                 'stock_symbol' => 'AAPL.US',
                 'stock_name' => 'APPLE',
                 'close_price' => 123.45,
@@ -78,7 +107,10 @@ class QueryHistoryTest extends BaseTestCase
             ],
         ]);
 
-        $jwtToken = $this->getJwtToken();
+        $jwtToken = $this->getJwtToken([
+            'email' => $this->testUser['email'],
+            'password' => $this->testUser['password']
+        ]);
         $this->assertNotEmpty($jwtToken, "Should have received a JWT token.");
 
         $request = $this->createRequest('GET', '/history');
@@ -95,21 +127,21 @@ class QueryHistoryTest extends BaseTestCase
         $this->assertEquals('application/json', $response->getHeaderLine('Content-Type'), "Content-Type should be application/json.");
 
         $this->assertIsArray($body);
-        $this->assertCount(3, $body);
+        $this->assertCount(3, $body['data'], "Should return 3 stock quote logs.");
 
-        $this->assertEquals('GOOG.US', $body[0]['symbol']);
-        $this->assertEquals('ALPHABET', $body[0]['name']);
-        $this->assertEquals('150.45', $body[0]['close']);
+        $this->assertEquals('GOOG.US', $body['data'][0]['symbol']);
+        $this->assertEquals('ALPHABET', $body['data'][0]['name']);
+        $this->assertEquals('150.45', $body['data'][0]['close']);
 
-        $this->assertEquals('AAPL.US', $body[1]['symbol']);
-        $this->assertEquals('APPLE', $body[1]['name']);
-        $this->assertEquals('123.45', $body[1]['close']);
+        $this->assertEquals('AAPL.US', $body['data'][1]['symbol']);
+        $this->assertEquals('APPLE', $body['data'][1]['name']);
+        $this->assertEquals('123.45', $body['data'][1]['close']);
 
-        $this->assertEquals('AMZN.US', $body[2]['symbol']);
-        $this->assertEquals('AMAZON', $body[2]['name']);
-        $this->assertEquals('3000', $body[2]['close']);
+        $this->assertEquals('AMZN.US', $body['data'][2]['symbol']);
+        $this->assertEquals('AMAZON', $body['data'][2]['name']);
+        $this->assertEquals('3000', $body['data'][2]['close']);
 
-        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $body[0]['date']);
+        $this->assertMatchesRegularExpression('/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/', $body['data'][0]['date']);
     }
 
     public function testGetHistoryFailsWithoutToken(): void
@@ -146,5 +178,94 @@ class QueryHistoryTest extends BaseTestCase
         $this->assertEquals(401, $response->getStatusCode(), "Should return 401 Unauthorized with an invalid token.");
         $this->assertArrayHasKey('error', $body);
         $this->assertEquals('Invalid token.', $body['error']);
+    }
+
+    public function testGetHistoryPaginationFirstPage(): void
+    {
+        $testUser = $this->testUserWith12Stocks;
+
+        $jwtToken = $this->getJwtToken($testUser);
+        $request = $this->createRequest('GET', '/history?limit=5&page=1');
+        $request = $request->withHeader('Authorization', 'Bearer ' . $jwtToken);
+
+        $response = $this->app->handle($request);
+        $body = json_decode((string) $response->getBody(), true);
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertCount(5, $body['data']);
+
+        $this->assertEquals('STOOQ12.US', $body['data'][0]['symbol']);
+        $this->assertEquals('STOOQ8.US', $body['data'][4]['symbol']);
+
+        $this->assertEquals(12, $body['pagination']['total_items']);
+        $this->assertEquals(3, $body['pagination']['total_pages']);
+        $this->assertEquals(1, $body['pagination']['current_page']);
+        $this->assertEquals(5, $body['pagination']['items_per_page']);
+    }
+
+    public function testGetHistoryPaginationMiddlePage(): void
+    {
+        $testUser = $this->testUserWith12Stocks;
+
+        $jwtToken = $this->getJwtToken($testUser);
+        $request = $this->createRequest('GET', '/history?limit=5&page=2');
+        $request = $request->withHeader('Authorization', 'Bearer ' . $jwtToken);
+
+        $response = $this->app->handle($request);
+        $body = json_decode((string) $response->getBody(), true);
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertCount(5, $body['data']);
+        $this->assertEquals('STOOQ7.US', $body['data'][0]['symbol']);
+        $this->assertEquals('STOOQ3.US', $body['data'][4]['symbol']);
+
+        $this->assertEquals(12, $body['pagination']['total_items']);
+        $this->assertEquals(3, $body['pagination']['total_pages']);
+        $this->assertEquals(2, $body['pagination']['current_page']);
+        $this->assertEquals(5, $body['pagination']['items_per_page']);
+    }
+
+    public function testGetHistoryPaginationLastPage(): void
+    {
+        $testUser = $this->testUserWith12Stocks;
+
+        $jwtToken = $this->getJwtToken($testUser);
+        $request = $this->createRequest('GET', '/history?limit=5&page=3');
+        $request = $request->withHeader('Authorization', 'Bearer ' . $jwtToken);
+
+        $response = $this->app->handle($request);
+        $body = json_decode((string) $response->getBody(), true);
+
+        $this->assertEquals(200, $response->getStatusCode());
+        $this->assertCount(2, $body['data']);
+        $this->assertEquals('STOOQ2.US', $body['data'][0]['symbol']);
+        $this->assertEquals('STOOQ1.US', $body['data'][1]['symbol']);
+
+        $this->assertEquals(12, $body['pagination']['total_items']);
+        $this->assertEquals(3, $body['pagination']['total_pages']);
+        $this->assertEquals(3, $body['pagination']['current_page']);
+        $this->assertEquals(5, $body['pagination']['items_per_page']);
+    }
+
+    public function testGetHistoryPaginationNonExistentPage(): void
+    {
+        $testUser = $this->testUserWith12Stocks;
+
+        $jwtToken = $this->getJwtToken($testUser);
+
+        $request = $this->createRequest('GET', '/history?limit=5&page=20');
+        $request = $request->withHeader('Authorization', 'Bearer ' . $jwtToken);
+
+        $response = $this->app->handle($request);
+        $body = json_decode((string) $response->getBody(), true);
+
+        $this->assertEquals(200, $response->getStatusCode());
+
+        $this->assertEmpty($body['data']);
+
+        $this->assertEquals(12, $body['pagination']['total_items']);
+        $this->assertEquals(3, $body['pagination']['total_pages']);
+        $this->assertEquals(20, $body['pagination']['current_page']);
+        $this->assertEquals(5, $body['pagination']['items_per_page']);
     }
 }

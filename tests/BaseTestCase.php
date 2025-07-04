@@ -76,14 +76,17 @@ class BaseTestCase extends PHPUnit_TestCase
      */
     protected function createRequest(
         string $method,
-        string $path,
+        string $uriWithQuery = '',
         array $headers = ['HTTP_ACCEPT' => 'application/json'],
         array $cookies = [],
         array $serverParams = [],
         $body = null
     ): Request {
-        $uri = new Uri('', 'localhost', 80, $path);
+        $parsedUri = parse_url($uriWithQuery);
+        $path = $parsedUri['path'] ?? '/';
+        $query = $parsedUri['query'] ?? '';
 
+        $uri = new \Slim\Psr7\Uri('', '', 80, $path, $query);
         $streamFactory = new StreamFactory();
 
         if (is_array($body)) {
@@ -103,10 +106,9 @@ class BaseTestCase extends PHPUnit_TestCase
         return new SlimRequest($method, $uri, $h, $cookies, $serverParams, $stream);
     }
 
-    protected function createTestUser(): void
+    protected function createTestUser(string $email = 'test@example.com', string $rawPassword = '123456'): void
     {
-        $email = 'test@example.com';
-        $password = password_hash('123456', PASSWORD_DEFAULT);
+        $password = password_hash($rawPassword, PASSWORD_DEFAULT);
 
         $exists = \Illuminate\Database\Capsule\Manager::table('users')
             ->where('email', $email)
@@ -122,13 +124,8 @@ class BaseTestCase extends PHPUnit_TestCase
         }
     }
 
-    protected function getJwtToken(): string
+    protected function getJwtToken(array $payload = [ 'email' => 'test@example.com', 'password' => '123456' ]): string
     {
-        $payload = [
-            'email' => 'test@example.com',
-            'password' => '123456'
-        ];
-
         $request = $this->createRequest('POST', '/login', [], [], [], $payload);
         $response = $this->getAppInstance()->handle($request);
         $data = json_decode((string) $response->getBody(), true);
