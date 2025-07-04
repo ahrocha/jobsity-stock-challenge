@@ -18,8 +18,7 @@ help:
 	@echo "  make phpstan-clear    - Clears PHPStan result cache inside the PHP container."
 	@echo "  make consume-email    - Starts the RabbitMQ email consumer inside the PHP container."
 	@echo "  make migrate          - Runs database migrations inside the PHP container."
-	@echo "  make migrate-fresh    - Resets and runs all database migrations inside the PHP container."
-	@echo "  make seed             - Runs database seeders inside the PHP container."
+	@echo "  make logs             - Follows the logs of all Docker containers."
 
 env-check:
 	@if [ ! -f .env ]; then \
