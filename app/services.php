@@ -9,17 +9,17 @@ use App\Domain\Email\Service\EmailService;
 use App\Domain\Greeting\Service\GreetingService;
 use App\Domain\Health\Service\HealthCheckService;
 use App\Domain\History\Service\QueryHistoryService;
+use App\Domain\MessageBroker\Consumer\StockQuoteEmailConsumer;
+use App\Domain\MessageBroker\Interfaces\PublisherInterface;
+use App\Domain\MessageBroker\Publisher\RabbitMQPublisher;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Domain\Stock\Service\StockQuoteService;
 use App\Domain\User\Repository\UserRepository;
 use App\Domain\User\Service\UserCreator;
-use App\Domain\MessageBroker\Interfaces\PublisherInterface;
-use App\Domain\MessageBroker\Publisher\RabbitMQPublisher;
-use PhpAmqpLib\Connection\AMQPStreamConnection;
-use App\Domain\MessageBroker\Consumer\StockQuoteEmailConsumer;
 use App\Middleware\JwtMiddleware;
 use DI\ContainerBuilder;
 use GuzzleHttp\Client as HttpClient;
+use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
 
 return function (ContainerBuilder $containerBuilder) {
@@ -145,11 +145,11 @@ return function (ContainerBuilder $containerBuilder) {
                     $queueName
                 );
             } else {
-                return new class implements PublisherInterface {
+                return new class() implements PublisherInterface {
                     public function publish(array $data, ?string $routingKey = null): void
                     {
                         // NoOp implementation for when queue is not enabled
-                        error_log('Message publishing is disabled (RabbitMQ not enabled). Message: ' . json_encode($data));
+                        error_log('Message publishing is disabled (RabbitMQ not enabled). Message: '.json_encode($data));
                     }
                 };
             }

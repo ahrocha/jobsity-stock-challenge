@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace App\Domain\MessageBroker\Consumer;
 
-use PhpAmqpLib\Connection\AMQPStreamConnection;
-use PhpAmqpLib\Message\AMQPMessage;
 use App\Domain\Email\Service\EmailService;
+use App\Domain\MessageBroker\Interfaces\ConsumerInterface;
 use App\Domain\User\Repository\UserRepository;
 use App\Model\User;
-use App\Domain\MessageBroker\Interfaces\ConsumerInterface;
+use PhpAmqpLib\Connection\AMQPStreamConnection;
+use PhpAmqpLib\Message\AMQPMessage;
 
 final class StockQuoteEmailConsumer implements ConsumerInterface
 {
@@ -28,7 +28,7 @@ final class StockQuoteEmailConsumer implements ConsumerInterface
         $this->emailService = $emailService;
         $this->userRepository = $userRepository;
         $this->defaultQueueName = $defaultQueueName;
-    }   
+    }
 
     public function startConsuming(?string $queueName = null): void
     {
@@ -55,7 +55,7 @@ final class StockQuoteEmailConsumer implements ConsumerInterface
                     }
 
                     $this->emailService->sendStockQuoteEmail($user, $data['quote']);
-                    echo "Email sent successfully for user " . $user->email . "!\n";
+                    echo "Email sent successfully for user ".$user->email."!\n";
                     $msg->ack();
                 } catch (\Throwable $e) {
                     $msg->reject(true);
@@ -68,9 +68,8 @@ final class StockQuoteEmailConsumer implements ConsumerInterface
             while ($channel->is_consuming()) {
                 $channel->wait();
             }
-
         } catch (\Throwable $e) {
-            error_log("Consumer startup failed: " . $e->getMessage());
+            error_log("Consumer startup failed: ".$e->getMessage());
             echo "Consumer failed to start. Check logs for details.\n";
         } finally {
             if (isset($channel) && $channel->is_open()) {

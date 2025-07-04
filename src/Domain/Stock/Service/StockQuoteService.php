@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Domain\Stock\Service;
 
 use App\Domain\Email\Service\EmailService;
-use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Domain\MessageBroker\Interfaces\PublisherInterface;
+use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Model\User;
 use GuzzleHttp\Client as HttpClient;
 use InvalidArgumentException;

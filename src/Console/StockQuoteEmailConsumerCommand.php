@@ -28,7 +28,7 @@ class StockQuoteEmailConsumerCommand
         try {
             $this->consumer->startConsuming();
         } catch (\Throwable $e) {
-            error_log("Consumer application failed: " . $e->getMessage());
+            error_log("Consumer application failed: ".$e->getMessage());
             echo "Consumer application failed. Check logs for details.\n";
             exit(1);
         } finally {

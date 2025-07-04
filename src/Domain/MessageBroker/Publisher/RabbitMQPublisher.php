@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Domain\MessageBroker\Publisher;
 
+use App\Domain\MessageBroker\Interfaces\PublisherInterface;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
-use App\Domain\MessageBroker\Interfaces\PublisherInterface;
 use RuntimeException;
 
 final class RabbitMQPublisher implements PublisherInterface
