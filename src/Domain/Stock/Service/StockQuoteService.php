@@ -54,8 +54,12 @@ final class StockQuoteService
         $this->logRepository->saveLog($user, $quoteData);
 
         try {
+            if (empty($quoteData['symbol']) || empty($quoteData['close'])) {
+                throw new InvalidArgumentException('Stock symbol and close price are required for quote email.');
+            }
             // if env RMQ_ENABLED = 1, send to RabbitMQ
-            if (getenv('RMQ_ENABLED') === '1') {
+            $rmqEnabled = filter_var($_ENV['RMQ_ENABLED'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+            if ($rmqEnabled) {
                 $this->publisherInterface->publish([
                     'user_id' => $user->id,
                     'stock_symbol' => $quoteData['symbol'],

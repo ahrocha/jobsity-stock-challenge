@@ -32,9 +32,6 @@ final class EmailService
         if (empty($user->email)) {
             throw new InvalidArgumentException('User email is required to send stock quote email.');
         }
-        if (empty($quoteData['symbol']) || empty($quoteData['close'])) {
-            throw new InvalidArgumentException('Stock symbol and close price are required for quote email.');
-        }
 
         $subject = sprintf('Stock Quote for %s', $quoteData['symbol']);
         $body = sprintf(
