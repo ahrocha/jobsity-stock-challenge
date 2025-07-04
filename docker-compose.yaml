@@ -28,6 +28,16 @@ services:
     volumes:
       - db_data:/var/lib/mysql
 
+  rabbitmq:
+    image: rabbitmq:3-management
+    container_name: jobsity-rabbit
+    ports:
+      - "${RMQ_PORT}:5672"
+      - "${RMQ_MANAGEMENT_PORT}:15672"
+    environment:
+      - RABBITMQ_DEFAULT_USER=${RMQ_USERNAME}
+      - RABBITMQ_DEFAULT_PASS=${RMQ_PASSWORD}
+
   adminer:
     image: adminer
     container_name: jobsity-adminer

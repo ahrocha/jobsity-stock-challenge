@@ -13,6 +13,9 @@ use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Domain\Stock\Service\StockQuoteService;
 use App\Domain\User\Repository\UserRepository;
 use App\Domain\User\Service\UserCreator;
+use App\Domain\MessageBroker\Publisher\RabbitMQPublisher;
+use PhpAmqpLib\Connection\AMQPStreamConnection;
+use App\Domain\MessageBroker\Consumer\StockQuoteEmailConsumer;
 use App\Middleware\JwtMiddleware;
 use DI\ContainerBuilder;
 use GuzzleHttp\Client as HttpClient;
@@ -87,6 +90,7 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(HttpClient::class),
                 $c->get(StockQuoteLogRepository::class),
                 $c->get(EmailService::class),
+                $c->get(RabbitMQPublisher::class),
                 $stooqApiUrl
             );
         },
@@ -119,5 +123,34 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(QueryHistoryService::class)
             );
         },
+
+        AMQPStreamConnection::class => function (ContainerInterface $c) {
+            $host = $_ENV['RMQ_HOST'] ?? 'localhost';
+            $port = (int)($_ENV['RMQ_PORT'] ?? 5672);
+            $user = $_ENV['RMQ_USERNAME'] ?? 'guest';
+            $password = $_ENV['RMQ_PASSWORD'] ?? 'guest';
+            $vhost = $_ENV['RMQ_VHOST'] ?? '/';
+
+            return new AMQPStreamConnection($host, $port, $user, $password, $vhost);
+        },
+
+        RabbitMQPublisher::class => function (ContainerInterface $c) {
+            $queueName = 'stock_quote_emails';
+            return new RabbitMQPublisher(
+                $c->get(AMQPStreamConnection::class),
+                $queueName
+            );
+        },
+
+        StockQuoteEmailConsumer::class => function (ContainerInterface $c) {
+            $queueName = 'stock_quote_emails';
+            return new StockQuoteEmailConsumer(
+                $c->get(AMQPStreamConnection::class),
+                $c->get(EmailService::class),
+                $c->get(UserRepository::class),
+                $queueName
+            );
+        },
+
     ]);
 };

@@ -6,6 +6,7 @@ namespace App\Domain\Stock\Service;
 
 use App\Domain\Email\Service\EmailService;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
+use App\Domain\MessageBroker\Publisher\RabbitMQPublisher;
 use App\Model\User;
 use GuzzleHttp\Client as HttpClient;
 use InvalidArgumentException;
@@ -16,17 +17,20 @@ final class StockQuoteService
     private HttpClient $httpClient;
     private StockQuoteLogRepository $logRepository;
     private EmailService $emailService;
+    private RabbitMQPublisher $rabbitMQPublisher;
     private string $stooqApiUrl;
 
     public function __construct(
         HttpClient $httpClient,
         StockQuoteLogRepository $logRepository,
         EmailService $emailService,
+        RabbitMQPublisher $rabbitMQPublisher,
         string $stooqApiUrl
     ) {
         $this->httpClient = $httpClient;
         $this->logRepository = $logRepository;
         $this->emailService = $emailService;
+        $this->rabbitMQPublisher = $rabbitMQPublisher;
         $this->stooqApiUrl = $stooqApiUrl;
     }
 
@@ -50,7 +54,17 @@ final class StockQuoteService
         $this->logRepository->saveLog($user, $quoteData);
 
         try {
-            $this->emailService->sendStockQuoteEmail($user, $quoteData);
+            // if env RMQ_ENABLED = 1, send to RabbitMQ
+            if (getenv('RMQ_ENABLED') === '1') {
+                $this->rabbitMQPublisher->publish([
+                    'user_id' => $user->id,
+                    'stock_symbol' => $quoteData['symbol'],
+                    'quote' => $quoteData,
+                ]);
+            } else {
+                // Fallback to direct email sending if RabbitMQ is not enabled
+                $this->emailService->sendStockQuoteEmail($user, $quoteData);
+            }
         } catch (\Throwable $e) {
             error_log('Failed to send stock quote email: '.$e->getMessage());
         }
