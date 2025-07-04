@@ -1,10 +1,10 @@
 .PHONY: build start stop bash test cs-check cs-fix phpstan phpstan-clear consume-email migrate
 
-# Service name for the PHP container in your docker-compose.yaml
 PHP_SERVICE_NAME = jobsity-php
 
-# Base command to execute commands inside the PHP container
 DOCKER_EXEC = docker exec -ti $(PHP_SERVICE_NAME)
+
+DOCKER_COMPOSE_CMD := docker compose
 
 help:
 	@echo "Targets:"
@@ -21,18 +21,26 @@ help:
 	@echo "  make migrate-fresh    - Resets and runs all database migrations inside the PHP container."
 	@echo "  make seed             - Runs database seeders inside the PHP container."
 
+env-check:
+	@if [ ! -f .env ]; then \
+		echo "'.env' file not found. Copying from '.env.sample'..."; \
+		cp .env.sample .env; \
+	fi
 
-build:
-	docker-compose build
+build: env-check
+	$(DOCKER_COMPOSE_CMD) build
 
-start: build
-	docker-compose up -d
+docker-up:
+	$(DOCKER_COMPOSE_CMD) up -d
+
+start: build docker-up
+	@echo "Application started successfully at http://localhost:8080"
 
 stop:
-	docker-compose down
+	$(DOCKER_COMPOSE_CMD) down
 
 reset:
-	docker-compose down -v --remove-orphans
+	$(DOCKER_COMPOSE_CMD) down --volumes --remove-orphans
 
 bash:
 	$(DOCKER_EXEC) bash
@@ -57,3 +65,6 @@ consume-email:
 
 migrate:
 	$(DOCKER_EXEC) php migrate.php
+
+logs:
+	$(DOCKER_COMPOSE_CMD) logs -f
