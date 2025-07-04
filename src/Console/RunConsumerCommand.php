@@ -4,20 +4,20 @@ declare(strict_types=1);
 
 namespace App\Console;
 
-use App\Domain\MessageBroker\Consumer\StockQuoteEmailConsumer;
+use App\Domain\MessageBroker\Consumer\RabbitMQConsumer;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
 
-class StockQuoteEmailConsumerCommand
+class RunConsumerCommand
 {
-    private StockQuoteEmailConsumer $consumer;
+    private RabbitMQConsumer $consumer;
     private ?AMQPStreamConnection $connection;
     private ContainerInterface $container;
 
     public function __construct(ContainerInterface $container)
     {
         $this->container = $container;
-        $this->consumer = $container->get(StockQuoteEmailConsumer::class);
+        $this->consumer = $container->get(RabbitMQConsumer::class);
         $this->connection = $container->has(AMQPStreamConnection::class)
             ? $container->get(AMQPStreamConnection::class)
             : null;

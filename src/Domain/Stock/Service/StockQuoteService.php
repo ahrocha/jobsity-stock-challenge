@@ -7,6 +7,7 @@ namespace App\Domain\Stock\Service;
 use App\Domain\Email\Service\EmailService;
 use App\Domain\MessageBroker\Interfaces\PublisherInterface;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
+use App\Application\Command\SendStockQuoteEmailCommand;
 use App\Model\User;
 use GuzzleHttp\Client as HttpClient;
 use InvalidArgumentException;
@@ -17,20 +18,20 @@ final class StockQuoteService
     private HttpClient $httpClient;
     private StockQuoteLogRepository $logRepository;
     private EmailService $emailService;
-    private PublisherInterface $publisherInterface;
+    private PublisherInterface $publisher;
     private string $stooqApiUrl;
 
     public function __construct(
         HttpClient $httpClient,
         StockQuoteLogRepository $logRepository,
         EmailService $emailService,
-        PublisherInterface $publisherInterface,
+        PublisherInterface $publisher,
         string $stooqApiUrl
     ) {
         $this->httpClient = $httpClient;
         $this->logRepository = $logRepository;
         $this->emailService = $emailService;
-        $this->publisherInterface = $publisherInterface;
+        $this->publisher = $publisher;
         $this->stooqApiUrl = $stooqApiUrl;
     }
 
@@ -60,11 +61,18 @@ final class StockQuoteService
             // if env RMQ_ENABLED = 1, send to RabbitMQ
             $rmqEnabled = filter_var($_ENV['RMQ_ENABLED'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
             if ($rmqEnabled) {
-                $this->publisherInterface->publish([
-                    'user_id' => $user->id,
-                    'stock_symbol' => $quoteData['symbol'],
-                    'quote' => $quoteData,
-                ]);
+
+                $messageData = [
+                    'command_class' => SendStockQuoteEmailCommand::class,
+                    'command_method' => 'handle',
+                    'payload' => [
+                        'user_id' => $user->id,
+                        'user_email' => $user->email,
+                        'quote_data' => $quoteData,
+                    ],
+                ];
+                $this->publisher->publish($messageData, 'command_queue');
+
             } else {
                 // Fallback to direct email sending if RabbitMQ is not enabled
                 $this->emailService->sendStockQuoteEmail($user, $quoteData);

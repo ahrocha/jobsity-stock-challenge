@@ -28,7 +28,7 @@ $container = $containerBuilder->build();
 
 // CLI commands map
 $commands = [
-    'consume:email' => \App\Console\StockQuoteEmailConsumerCommand::class,
+    'consume:email' => \App\Console\RunConsumerCommand::class,
 ];
 
 $cmd = $argv[1] ?? null;

@@ -9,7 +9,6 @@ use App\Domain\Email\Service\EmailService;
 use App\Domain\Greeting\Service\GreetingService;
 use App\Domain\Health\Service\HealthCheckService;
 use App\Domain\History\Service\QueryHistoryService;
-use App\Domain\MessageBroker\Consumer\StockQuoteEmailConsumer;
 use App\Domain\MessageBroker\Interfaces\PublisherInterface;
 use App\Domain\MessageBroker\Publisher\RabbitMQPublisher;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
@@ -21,6 +20,9 @@ use DI\ContainerBuilder;
 use GuzzleHttp\Client as HttpClient;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
+use App\Console\RunConsumerCommand;
+use App\Domain\MessageBroker\Consumer\RabbitMQConsumer;
+use App\Domain\MessageBroker\Interfaces\ConsumerInterface;
 
 return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
@@ -137,7 +139,7 @@ return function (ContainerBuilder $containerBuilder) {
 
         PublisherInterface::class => function (ContainerInterface $c) {
             $rmqEnabled = filter_var($_ENV['RMQ_ENABLED'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
-            $queueName = 'stock_quote_emails';
+            $queueName = 'command_queue';
 
             if ($rmqEnabled) {
                 return new RabbitMQPublisher(
@@ -155,13 +157,30 @@ return function (ContainerBuilder $containerBuilder) {
             }
         },
 
-        StockQuoteEmailConsumer::class => function (ContainerInterface $c) {
-            $queueName = 'stock_quote_emails';
-            return new StockQuoteEmailConsumer(
-                $c->get(AMQPStreamConnection::class),
-                $c->get(EmailService::class),
-                $c->get(UserRepository::class),
-                $queueName
+        ConsumerInterface::class => function (ContainerInterface $c) {
+            $rmqEnabled = filter_var($_ENV['RMQ_ENABLED'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
+            $queueName = 'command_queue';
+
+            if ($rmqEnabled) {
+                return new RabbitMQConsumer(
+                    $c->get(AMQPStreamConnection::class),
+                    $queueName,
+                    $c
+                );
+            } else {
+                return new class() implements ConsumerInterface {
+                    public function publish(array $data, ?string $routingKey = null): void
+                    {
+                        // NoOp implementation for when queue is not enabled
+                        error_log('Message publishing is disabled (RabbitMQ not enabled). Message: '.json_encode($data));
+                    }
+                };
+            }
+        },
+
+        RunConsumerCommand::class => function (ContainerInterface $c) {
+            return new RunConsumerCommand(
+                $c
             );
         },
     ]);
