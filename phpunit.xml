@@ -4,7 +4,7 @@
         beStrictAboutChangesToGlobalState="true"
         beStrictAboutOutputDuringTests="true"
         colors="true"
-        bootstrap="vendor/autoload.php"
+        bootstrap="tests/bootstrap.php"
 >
     <testsuites>
         <testsuite name="Test Suite">
@@ -13,8 +13,6 @@
     </testsuites>
     <php>
         <env name="ENV" value="test"/>
-        <env name="ADMIN_USERNAME" value="root"/>
-        <env name="ADMIN_PASSWORD" value="secret"/>
         <env name="JWT_SECRET" value="your_test_jwt_secret_key_here"/>
     </php>
 </phpunit>

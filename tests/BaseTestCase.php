@@ -28,12 +28,7 @@ class BaseTestCase extends PHPUnit_TestCase
     {
         parent::setUp();
 
-        require_once __DIR__ . '/bootstrap.php';
-
         $containerBuilder = new ContainerBuilder();
-
-        $dotenv = new Dotenv();
-        $dotenv->load(__DIR__ . '/../.env');
 
         $dependencies = require __DIR__ . '/../app/services.php';
         $dependencies($containerBuilder);

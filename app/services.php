@@ -31,6 +31,7 @@ use Monolog\Logger;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
+use Psr\Log\NullLogger;
 
 return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
@@ -233,6 +234,11 @@ return function (ContainerBuilder $containerBuilder) {
         },
 
         LoggerInterface::class => function (ContainerInterface $c) {
+            $env = $_ENV['ENV'] ?? 'dev';
+            if ($env === 'test') {
+                return new NullLogger();
+            }
+
             $logger = new Logger('app');
 
             $logFile = 'php://stderr';
