@@ -28,6 +28,9 @@ use DI\ContainerBuilder;
 use GuzzleHttp\Client as HttpClient;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
+use Monolog\Logger;
+use Monolog\Handler\StreamHandler;
+use Psr\Log\LoggerInterface;
 
 return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
@@ -218,5 +221,22 @@ return function (ContainerBuilder $containerBuilder) {
                 $c->get(EmailMessageFactoryInterface::class)
             );
         },
+
+        LoggerInterface::class => function (ContainerInterface $c) {
+            $logger = new Logger('app');
+
+            $logFile = 'php://stderr';
+            $logLevel = Logger::DEBUG;
+
+            try {
+                $handler = new StreamHandler($logFile, $logLevel);
+                $logger->pushHandler($handler);
+            } catch (\Exception $e) {
+                error_log('Failed to configure Monolog file handler: ' . $e->getMessage());
+                $logger->pushHandler(new StreamHandler('php://stderr', Logger::WARNING));
+            }
+
+            return $logger;
+        },        
     ]);
 };
