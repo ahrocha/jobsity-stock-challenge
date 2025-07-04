@@ -1,0 +1,10 @@
+# phpstan.neon.dist
+parameters:
+    paths:
+        - src
+        - app
+
+    level: 6
+
+#    excludePaths:
+#        - src/generated/*
