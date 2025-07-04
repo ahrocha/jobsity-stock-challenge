@@ -10,8 +10,6 @@ use RuntimeException;
 final class StooqCsvToStockQuoteMapper
 {
     /**
-     * Converte dados CSV da API Stooq em um objeto StockQuote.
-     *
      * @param string $csvData
      * @param string $originalSymbol
      * @return StockQuote

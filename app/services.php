@@ -26,10 +26,10 @@ use App\Domain\User\Service\UserCreator;
 use App\Middleware\JwtMiddleware;
 use DI\ContainerBuilder;
 use GuzzleHttp\Client as HttpClient;
+use Monolog\Handler\StreamHandler;
+use Monolog\Logger;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
-use Monolog\Logger;
-use Monolog\Handler\StreamHandler;
 use Psr\Log\LoggerInterface;
 
 return function (ContainerBuilder $containerBuilder) {
@@ -55,7 +55,10 @@ return function (ContainerBuilder $containerBuilder) {
         },
 
         UserCreator::class => function (ContainerInterface $c) {
-            return new UserCreator($c->get(UserRepository::class));
+            return new UserCreator(
+                $c->get(UserRepository::class),
+                $c->get(LoggerInterface::class)
+            );
         },
 
         AuthService::class => function (ContainerInterface $c) {
@@ -67,7 +70,8 @@ return function (ContainerBuilder $containerBuilder) {
 
             return new AuthService(
                 $c->get(UserRepository::class),
-                $jwtSecret
+                $jwtSecret,
+                $c->get(LoggerInterface::class)
             );
         },
 
@@ -76,7 +80,7 @@ return function (ContainerBuilder $containerBuilder) {
         },
 
         HealthCheckService::class => function (ContainerInterface $c) {
-            return new HealthCheckService();
+            return new HealthCheckService($c->get(LoggerInterface::class));
         },
 
         JwtMiddleware::class => function (ContainerInterface $c) {
@@ -93,7 +97,7 @@ return function (ContainerBuilder $containerBuilder) {
         },
 
         EmailSender::class => function (ContainerInterface $c) {
-            return new EmailSender($c->get(Swift_Mailer::class));
+            return new EmailSender($c->get(Swift_Mailer::class), $c->get(LoggerInterface::class));
         },
 
         EmailMessageFactoryInterface::class => function (ContainerInterface $c) {
@@ -121,10 +125,11 @@ return function (ContainerBuilder $containerBuilder) {
         StockQuoteService::class => function (ContainerInterface $c) {
             return new StockQuoteService(
                 $c->get(StooqApiClient::class),
-                $c->get(App\Domain\Stock\Repository\StockQuoteLogRepository::class),
+                $c->get(StockQuoteLogRepository::class),
                 $c->get(EmailSender::class),
                 $c->get(PublisherInterface::class),
-                $c->get(EmailMessageFactoryInterface::class)
+                $c->get(EmailMessageFactoryInterface::class),
+                $c->get(LoggerInterface::class)
             );
         },
 
@@ -141,7 +146,8 @@ return function (ContainerBuilder $containerBuilder) {
             return new EmailSender(
                 $c->get(Swift_Mailer::class),
                 $senderEmail,
-                $senderName
+                $senderName,
+                $c->get(LoggerInterface::class)
             );
         },
 
@@ -174,7 +180,8 @@ return function (ContainerBuilder $containerBuilder) {
             if ($rmqEnabled) {
                 return new RabbitMQPublisher(
                     $c->get(AMQPStreamConnection::class),
-                    $queueName
+                    $queueName,
+                    $c->get(LoggerInterface::class)
                 );
             } else {
                 return new class() implements PublisherInterface {
@@ -195,7 +202,8 @@ return function (ContainerBuilder $containerBuilder) {
                 return new RabbitMQConsumer(
                     $c->get(AMQPStreamConnection::class),
                     $c,
-                    $queueName
+                    $queueName,
+                    $c->get(LoggerInterface::class)
                 );
             } else {
                 return new class() implements ConsumerInterface {
@@ -210,7 +218,8 @@ return function (ContainerBuilder $containerBuilder) {
 
         RunConsumerCommand::class => function (ContainerInterface $c) {
             return new RunConsumerCommand(
-                $c
+                $c,
+                $c->get(LoggerInterface::class)
             );
         },
 
@@ -218,7 +227,8 @@ return function (ContainerBuilder $containerBuilder) {
             return new SendStockQuoteEmailCommand(
                 $c->get(EmailSender::class),
                 $c->get(App\Domain\User\Repository\UserRepository::class),
-                $c->get(EmailMessageFactoryInterface::class)
+                $c->get(EmailMessageFactoryInterface::class),
+                $c->get(LoggerInterface::class)
             );
         },
 
@@ -232,11 +242,11 @@ return function (ContainerBuilder $containerBuilder) {
                 $handler = new StreamHandler($logFile, $logLevel);
                 $logger->pushHandler($handler);
             } catch (\Exception $e) {
-                error_log('Failed to configure Monolog file handler: ' . $e->getMessage());
+                error_log('Failed to configure Monolog file handler: '.$e->getMessage());
                 $logger->pushHandler(new StreamHandler('php://stderr', Logger::WARNING));
             }
 
             return $logger;
-        },        
+        },
     ]);
 };

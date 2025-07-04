@@ -9,6 +9,7 @@ use App\Domain\Email\Service\EmailSender;
 use App\Domain\User\Repository\UserRepository;
 use App\Model\User;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 final class SendStockQuoteEmailCommand
@@ -16,15 +17,18 @@ final class SendStockQuoteEmailCommand
     private EmailSender $emailSender;
     private UserRepository $userRepository;
     private EmailMessageFactoryInterface $emailMessageFactory;
+    private LoggerInterface $logger;
 
     public function __construct(
         EmailSender $emailSender,
         UserRepository $userRepository,
-        EmailMessageFactoryInterface $emailMessageFactory
+        EmailMessageFactoryInterface $emailMessageFactory,
+        LoggerInterface $logger
     ) {
         $this->emailSender = $emailSender;
         $this->userRepository = $userRepository;
         $this->emailMessageFactory = $emailMessageFactory;
+        $this->logger = $logger;
     }
 
     /**

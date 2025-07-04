@@ -7,12 +7,14 @@ namespace App\Console;
 use App\Domain\MessageBroker\Consumer\RabbitMQConsumer;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
+use Psr\Log\LoggerInterface;
 
 class RunConsumerCommand
 {
     private RabbitMQConsumer $consumer;
     private ?AMQPStreamConnection $connection;
     private ContainerInterface $container;
+    private LoggerInterface $logger;
 
     public function __construct(ContainerInterface $container)
     {
@@ -21,6 +23,7 @@ class RunConsumerCommand
         $this->connection = $container->has(AMQPStreamConnection::class)
             ? $container->get(AMQPStreamConnection::class)
             : null;
+        $this->logger = $container->get(LoggerInterface::class);
     }
 
     public function __invoke(): void
@@ -28,13 +31,18 @@ class RunConsumerCommand
         try {
             $this->consumer->startConsuming();
         } catch (\Throwable $e) {
-            error_log("Consumer application failed: ".$e->getMessage());
+            $this->logger->error('Consumer application failed', [
+                'exception' => $e,
+                'message' => $e->getMessage(),
+            ]);
             echo "Consumer application failed. Check logs for details.\n";
             exit(1);
         } finally {
             if ($this->connection && $this->connection->isConnected()) {
                 $this->connection->close();
             }
+            $this->logger->info('Consumer application finished');
+            echo "Consumer application finished.\n";
         }
     }
 }

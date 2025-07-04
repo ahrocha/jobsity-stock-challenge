@@ -7,17 +7,20 @@ namespace App\Domain\MessageBroker\Publisher;
 use App\Domain\MessageBroker\Interface\PublisherInterface;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use PhpAmqpLib\Message\AMQPMessage;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 final class RabbitMQPublisher implements PublisherInterface
 {
     private AMQPStreamConnection $connection;
     private string $defaultQueueName;
+    private LoggerInterface $logger;
 
-    public function __construct(AMQPStreamConnection $connection, string $queueName)
+    public function __construct(AMQPStreamConnection $connection, string $queueName, LoggerInterface $logger = null)
     {
         $this->connection = $connection;
         $this->defaultQueueName = $queueName;
+        $this->logger = $logger;
     }
 
     /**
@@ -51,6 +54,10 @@ final class RabbitMQPublisher implements PublisherInterface
         } catch (\Throwable $e) {
             throw new RuntimeException(sprintf('Failed to publish message to RabbitMQ: %s', $e->getMessage()), 0, $e);
         }
+        $this->logger?->info('Message published to RabbitMQ', [
+            'queue' => $queueName,
+            'data' => $data
+        ]);
     }
 
     public function __destruct()

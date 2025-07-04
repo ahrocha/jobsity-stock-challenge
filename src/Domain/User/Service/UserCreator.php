@@ -4,14 +4,19 @@ namespace App\Domain\User\Service;
 
 use App\Domain\User\Exception\UserAlreadyExistsException;
 use App\Domain\User\Repository\UserRepository;
+use Psr\Log\LoggerInterface;
 
 final class UserCreator
 {
-    private $userRepository;
+    private UserRepository $userRepository;
+    private LoggerInterface $logger;
 
-    public function __construct(UserRepository $userRepository)
-    {
+    public function __construct(
+        UserRepository $userRepository,
+        LoggerInterface $logger
+    ) {
         $this->userRepository = $userRepository;
+        $this->logger = $logger;
     }
 
     /**
@@ -32,6 +37,7 @@ final class UserCreator
         $password = $data['password'];
 
         if ($this->userRepository->existsByEmail($email)) {
+            $this->logger->warning('User creation failed: email already exists', ['email' => $email]);
             throw new UserAlreadyExistsException($email);
         }
 
@@ -42,6 +48,7 @@ final class UserCreator
             'password' => $hashedPassword,
         ]);
 
+        $this->logger->info('User created successfully', ['user_id' => $user->id, 'email' => $email]);
         return [
             'id' => $user->id,
             'email' => $user->email,

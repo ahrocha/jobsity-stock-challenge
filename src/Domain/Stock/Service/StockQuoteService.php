@@ -13,6 +13,7 @@ use App\Domain\Stock\DTO\StockQuote;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Model\User;
 use InvalidArgumentException;
+use Psr\Log\LoggerInterface;
 use RuntimeException;
 
 final class StockQuoteService
@@ -22,6 +23,7 @@ final class StockQuoteService
     private EmailSender $emailSender;
     private PublisherInterface $publisher;
     private EmailMessageFactoryInterface $emailMessageFactory;
+    private LoggerInterface $logger;
 
     public function __construct(
         StooqApiClient $stooqApiClient,
@@ -29,12 +31,14 @@ final class StockQuoteService
         EmailSender $emailSender,
         PublisherInterface $publisher,
         EmailMessageFactoryInterface $emailMessageFactory,
+        LoggerInterface $logger
     ) {
         $this->stooqApiClient = $stooqApiClient;
         $this->logRepository = $logRepository;
         $this->emailSender = $emailSender;
         $this->publisher = $publisher;
         $this->emailMessageFactory = $emailMessageFactory;
+        $this->logger = $logger;
     }
 
     /**
@@ -50,7 +54,7 @@ final class StockQuoteService
             throw new InvalidArgumentException('Stock symbol cannot be empty.');
         }
 
-        /** @param StockQuote $quote */
+        /** @var StockQuote $quote */
         $quote = $this->stooqApiClient->fetchQuote($stockSymbol);
 
         $this->logRepository->saveLog($user, $quote->toArray());
@@ -74,6 +78,7 @@ final class StockQuoteService
             $rmqEnabled = filter_var($_ENV['RMQ_ENABLED'] ?? 'false', FILTER_VALIDATE_BOOLEAN);
             if ($rmqEnabled) {
                 $this->publisher->publish($messageForBroker, 'command_queue');
+                $this->logger->info('Stock quote email command published to broker.', ['user_id' => $user->id, 'symbol' => $stockSymbol]);
             } else {
                 $emailMessage = $this->emailMessageFactory->create([
                     'user' => $user,
@@ -82,7 +87,7 @@ final class StockQuoteService
                 $this->emailSender->sendEmail($emailMessage);
             }
         } catch (\Throwable $e) {
-            error_log('Failed to send stock quote email: '.$e->getMessage());
+            $this->logger->error(sprintf('Failed to publish command to broker for user %d: %s. Falling back to direct email.', $user->id, $e->getMessage()), ['exception' => $e]);
         }
 
         return $quote->toArray();

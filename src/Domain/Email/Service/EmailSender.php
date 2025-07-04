@@ -5,16 +5,19 @@ declare(strict_types=1);
 namespace App\Domain\Email\Service;
 
 use App\Domain\Email\DTO\EmailMessage;
+use Psr\Log\LoggerInterface;
 use Swift_Mailer;
 use Swift_Message;
 
 final class EmailSender
 {
     private Swift_Mailer $mailer;
+    private LoggerInterface $logger;
 
-    public function __construct(Swift_Mailer $mailer)
+    public function __construct(Swift_Mailer $mailer, LoggerInterface $logger)
     {
         $this->mailer = $mailer;
+        $this->logger = $logger;
     }
 
     /**
@@ -29,6 +32,11 @@ final class EmailSender
             ->setTo($emailMessage->getTo())
             ->setBody($emailMessage->getBody(), $emailMessage->getBodyContentType());
 
+        $this->logger->info('Sending email', [
+            'from' => $emailMessage->getFromEmail(),
+            'to' => $emailMessage->getTo(),
+            'subject' => $emailMessage->getSubject(),
+        ]);
         return $this->mailer->send($message);
     }
 }
