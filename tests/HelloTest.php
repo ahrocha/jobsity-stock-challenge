@@ -4,8 +4,6 @@ declare(strict_types=1);
 
 namespace Tests;
 
-use Slim\Exception\HttpUnauthorizedException;
-
 /**
  * Class HelloTest
  * @package Tests
@@ -35,40 +33,35 @@ class HelloTest extends BaseTestCase
 
     public function testHelloEndpoint()
     {
-        // Arrange
         $request = $this->createRequest('GET', '/hello/Test');
 
-        // Act
         $response = $this->app->handle($request);
         $body = (string) $response->getBody();
 
-        // Assert
         $this->assertEquals("Hello, Test", $body);
     }
 
-    public function testByeEndpointThrowsUnauthorized()
+    public function testByeEndpointFailsUnauthorized()
     {
-        // Arrange
         $request = $this->createRequest('GET', '/bye/MyName');
 
-        // Assert
-        $this->expectException(HttpUnauthorizedException::class);
-
-        // Act
         $response = $this->app->handle($request);
+
+        $body = json_decode((string) $response->getBody(), true);
+        $statusCode = $response->getStatusCode();
+        $this->assertEquals(401, $statusCode, "Should return 401 Unauthorized for missing token.");
+        $this->assertArrayHasKey('message', $body);
+        $this->assertEquals('401 Unauthorized', $body['message']);
     }
 
     public function testByeEndpointWithJwt()
     {
-        // Arrange
         $headers = ['Authorization' => "Bearer {$this->token}"];
         $request = $this->createRequest('GET', '/bye/TestMe', $headers);
 
-        // Act
         $response = $this->app->handle($request);
         $body = (string) $response->getBody();
 
-        // Assert
         $this->assertEquals("Bye, TestMe", $body);
     }
 }

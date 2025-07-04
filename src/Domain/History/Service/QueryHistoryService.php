@@ -17,30 +17,6 @@ final class QueryHistoryService
     }
 
     /**
-     * @param User $user The user for whom to retrieve the history.
-     * @return array Array list of stock quote history for the user.
-     */
-    public function getHistoryForUser(User $user): array
-    {
-        $logs = $this->stockQuoteLogRepository->findLogsByUserIdOrderedByDate($user->id);
-
-        $formattedHistory = [];
-        foreach ($logs as $log) {
-            $formattedHistory[] = [
-                'date' => $log->created_at->format('Y-m-d\TH:i:s\Z'),
-                'name' => $log->stock_name ?? 'N/A',
-                'symbol' => $log->stock_symbol,
-                'open' => (string)($log->open_price ?? 'N/A'),
-                'high' => (string)($log->high_price ?? 'N/A'),
-                'low' => (string)($log->low_price ?? 'N/A'),
-                'close' => (string)($log->close_price ?? 'N/A'),
-            ];
-        }
-
-        return $formattedHistory;
-    }
-
-    /**
      * @param User $user
      * @param int $page
      * @param int $limit
@@ -55,16 +31,19 @@ final class QueryHistoryService
         $totalItems = $this->stockQuoteLogRepository->countLogsByUserId($user->id);
         $totalPages = (int) ceil($totalItems / $limit);
 
+        $formatPrice = function (?float $price): string {
+            return $price !== null ? number_format($price, 2, '.', '') : 'N/A';
+        };
         $formattedHistory = [];
         foreach ($logs as $log) {
             $formattedHistory[] = [
                 'date' => $log->created_at->format('Y-m-d\TH:i:s\Z'),
                 'name' => $log->stock_name ?? 'N/A',
                 'symbol' => $log->stock_symbol,
-                'open' => (string)($log->open_price ?? 'N/A'),
-                'high' => (string)($log->high_price ?? 'N/A'),
-                'low' => (string)($log->low_price ?? 'N/A'),
-                'close' => (string)($log->close_price ?? 'N/A'),
+                'open' => $formatPrice($log->open_price),
+                'high' => $formatPrice($log->high_price),
+                'low' => $formatPrice($log->low_price),
+                'close' => $formatPrice($log->close_price),
             ];
         }
 

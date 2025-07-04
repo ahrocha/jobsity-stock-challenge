@@ -32,6 +32,13 @@ final class StockQuoteLog extends Model
         'queried_at',
     ];
 
+    protected $casts = [
+        'open_price' => 'float',
+        'high_price' => 'float',
+        'low_price' => 'float',
+        'close_price' => 'float',
+    ];
+
     public $timestamps = true;
 
     public function user()

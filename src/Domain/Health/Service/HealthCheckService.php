@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domain\Health\Service;
 
-use Illuminate\Database\Capsule\Manager as Capsule; // Para acesso ao banco de dados
+use Illuminate\Database\Capsule\Manager as Capsule;
 
 final class HealthCheckService
 {

@@ -15,6 +15,8 @@ use Slim\Psr7\Headers;
 use Slim\Psr7\Request as SlimRequest;
 use Slim\Psr7\Uri;
 use Symfony\Component\Dotenv\Dotenv;
+use Slim\Middleware\ErrorMiddleware;
+use Psr\Log\NullLogger;
 
 class BaseTestCase extends PHPUnit_TestCase
 {
@@ -41,13 +43,24 @@ class BaseTestCase extends PHPUnit_TestCase
 
         $app = AppFactory::create();
 
+        $displayErrorDetails = true;
+        $logErrors = false;
+        $logErrorDetails = false;
+
+        $errorMiddleware = new ErrorMiddleware(
+            $app->getCallableResolver(),
+            $app->getResponseFactory(),
+            $displayErrorDetails,
+            $logErrors,
+            $logErrorDetails,
+            new NullLogger()
+        );
+        $app->add($errorMiddleware);
+
         $app->addBodyParsingMiddleware();
 
         $routes = require __DIR__ . '/../app/routes.php';
         $routes($app);
-
-        $auth = require __DIR__ . '/../app/auth.php';
-        $auth($app);
 
         $this->createTestUser();
 
