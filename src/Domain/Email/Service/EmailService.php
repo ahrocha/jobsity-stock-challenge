@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Email\Service;
 
-use Swift_Mailer;
-use Swift_Message;
 use App\Model\User;
 use InvalidArgumentException;
+use Swift_Mailer;
+use Swift_Message;
 
 final class EmailService
 {
@@ -38,14 +38,14 @@ final class EmailService
 
         $subject = sprintf('Stock Quote for %s', $quoteData['symbol']);
         $body = sprintf(
-            "Subject: %s\n\n" .
-            "Hello %s,\n\nHere is your requested stock quote:\n\n" .
-            "Company: %s\n" .
-            "Symbol: %s\n" .
-            "Open: %s\n" .
-            "High: %s\n" .
-            "Low: %s\n" .
-            "Close: %s\n\n" .
+            "Subject: %s\n\n".
+            "Hello %s,\n\nHere is your requested stock quote:\n\n".
+            "Company: %s\n".
+            "Symbol: %s\n".
+            "Open: %s\n".
+            "High: %s\n".
+            "Low: %s\n".
+            "Close: %s\n\n".
             "Best regards,\nYour Stock Tracker App",
             $subject,
             $user->email,

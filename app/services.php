@@ -1,27 +1,27 @@
 <?php
+
 declare(strict_types=1);
 
-use DI\ContainerBuilder;
+use App\Action\History\GetQueryHistoryAction;
+use App\Action\Stock\GetStockQuoteAction;
 use App\Domain\Auth\Service\AuthService;
-use App\Domain\User\Repository\UserRepository;
-use App\Domain\User\Service\UserCreator;
+use App\Domain\Email\Service\EmailService;
 use App\Domain\Greeting\Service\GreetingService;
 use App\Domain\Health\Service\HealthCheckService;
-use App\Action\Stock\GetStockQuoteAction;
-use App\Domain\Stock\Service\StockQuoteService;
-use App\Domain\Stock\Repository\StockQuoteLogRepository;
-use App\Domain\Email\Service\EmailService;
-use App\Action\History\GetQueryHistoryAction;
 use App\Domain\History\Service\QueryHistoryService;
+use App\Domain\Stock\Repository\StockQuoteLogRepository;
+use App\Domain\Stock\Service\StockQuoteService;
+use App\Domain\User\Repository\UserRepository;
+use App\Domain\User\Service\UserCreator;
+use App\Middleware\JwtMiddleware;
+use DI\ContainerBuilder;
 use GuzzleHttp\Client as HttpClient;
 use Psr\Container\ContainerInterface;
-use App\Middleware\JwtMiddleware;
-use Firebase\JWT\JWT;
 
 return function (ContainerBuilder $containerBuilder) {
     $containerBuilder->addDefinitions([
 
-        Swift_Mailer::class => function() {
+        Swift_Mailer::class => function () {
             $host = $_ENV['MAILER_HOST'] ?? 'smtp.mailtrap.io';
             $port = intval($_ENV['MAILER_PORT']) ?? 465;
             $username = $_ENV['MAILER_USERNAME'] ?? 'test';
@@ -65,7 +65,7 @@ return function (ContainerBuilder $containerBuilder) {
             return new HealthCheckService();
         },
 
-        JwtMiddleware::class => function(ContainerInterface $c) {
+        JwtMiddleware::class => function (ContainerInterface $c) {
             $jwtSecret = $_ENV['JWT_SECRET'] ?? null;
 
             if (empty($jwtSecret)) {
@@ -120,5 +120,4 @@ return function (ContainerBuilder $containerBuilder) {
             );
         },
     ]);
-
 };

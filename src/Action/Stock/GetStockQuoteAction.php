@@ -6,9 +6,9 @@ namespace App\Action\Stock;
 
 use App\Domain\Stock\Service\StockQuoteService;
 use App\Model\User;
+use InvalidArgumentException;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
-use InvalidArgumentException;
 use RuntimeException;
 use Slim\Exception\HttpBadRequestException;
 use Slim\Exception\HttpInternalServerErrorException;
@@ -51,7 +51,6 @@ final class GetStockQuoteAction
 
             $response->getBody()->write(json_encode($quoteData));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(200);
-
         } catch (HttpBadRequestException $e) {
             throw $e;
         } catch (InvalidArgumentException $e) {

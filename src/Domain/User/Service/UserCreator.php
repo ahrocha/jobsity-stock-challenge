@@ -2,8 +2,8 @@
 
 namespace App\Domain\User\Service;
 
-use App\Domain\User\Repository\UserRepository;
 use App\Domain\User\Exception\UserAlreadyExistsException;
+use App\Domain\User\Repository\UserRepository;
 
 final class UserCreator
 {

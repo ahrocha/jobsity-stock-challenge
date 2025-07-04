@@ -4,10 +4,10 @@ declare(strict_types=1);
 
 namespace App\Domain\Stock\Service;
 
-use GuzzleHttp\Client as HttpClient;
-use App\Model\User;
-use App\Domain\Stock\Repository\StockQuoteLogRepository;
 use App\Domain\Email\Service\EmailService;
+use App\Domain\Stock\Repository\StockQuoteLogRepository;
+use App\Model\User;
+use GuzzleHttp\Client as HttpClient;
 use InvalidArgumentException;
 use RuntimeException;
 
@@ -52,7 +52,7 @@ final class StockQuoteService
         try {
             $this->emailService->sendStockQuoteEmail($user, $quoteData);
         } catch (\Throwable $e) {
-            error_log('Failed to send stock quote email: ' . $e->getMessage());
+            error_log('Failed to send stock quote email: '.$e->getMessage());
         }
 
         return $quoteData;
@@ -114,7 +114,7 @@ final class StockQuoteService
         ];
 
         if (strtolower($quote['symbol']) !== strtolower($originalSymbol)) {
-             if (strtoupper($originalSymbol) !== $quote['symbol'] && ($parsed['Open'] ?? 'N/A') === 'N/A') {
+            if (strtoupper($originalSymbol) !== $quote['symbol'] && ($parsed['Open'] ?? 'N/A') === 'N/A') {
                 throw new RuntimeException(sprintf('Stock symbol "%s" not found or no data available.', $originalSymbol));
             }
         }

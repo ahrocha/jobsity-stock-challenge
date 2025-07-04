@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Middleware;
 
+use App\Domain\User\Exception\UserNotFoundException;
+use App\Domain\User\Repository\UserRepository;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
 use Psr\Http\Server\RequestHandlerInterface;
-use Psr\Http\Message\ResponseInterface as Response;
 use Slim\Exception\HttpUnauthorizedException;
-use App\Domain\User\Repository\UserRepository;
-use App\Domain\User\Exception\UserNotFoundException;
 
 class JwtMiddleware
 {
@@ -52,7 +52,6 @@ class JwtMiddleware
             }
 
             $request = $request->withAttribute('user', $user);
-
         } catch (UserNotFoundException $e) {
             throw new HttpUnauthorizedException($request, "Invalid token: user not found.", $e);
         } catch (\Exception $e) {

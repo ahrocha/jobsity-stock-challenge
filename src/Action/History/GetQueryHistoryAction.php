@@ -8,8 +8,8 @@ use App\Domain\History\Service\QueryHistoryService;
 use App\Model\User;
 use Psr\Http\Message\ResponseInterface as Response;
 use Psr\Http\Message\ServerRequestInterface as Request;
-use Slim\Exception\HttpInternalServerErrorException;
 use Slim\Exception\HttpBadRequestException;
+use Slim\Exception\HttpInternalServerErrorException;
 
 final class GetQueryHistoryAction
 {
@@ -53,7 +53,6 @@ final class GetQueryHistoryAction
 
             $response->getBody()->write(json_encode($paginatedHistoryData));
             return $response->withHeader('Content-Type', 'application/json')->withStatus(200);
-
         } catch (HttpBadRequestException $e) {
             throw $e;
         } catch (\Throwable $e) {

@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 use App\Action\Auth\AuthLoginAction;
 use App\Action\Greeting\ByeAction;
-use App\Action\Health\HealthCheckAction;
 use App\Action\Greeting\HelloAction;
+use App\Action\Health\HealthCheckAction;
 use App\Action\History\GetQueryHistoryAction;
+use App\Action\Stock\GetStockQuoteAction;
 use App\Action\User\UserCreateAction;
 use App\Action\User\UserProfileViewAction;
-use App\Action\Stock\GetStockQuoteAction;
 use App\Middleware\JwtMiddleware;
 use Slim\App;
 

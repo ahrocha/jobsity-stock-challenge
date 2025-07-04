@@ -3,7 +3,6 @@
 namespace App\Domain\User\Repository;
 
 use App\Model\User;
-use App\Domain\User\Exception\UserNotFoundException;
 
 final class UserRepository
 {

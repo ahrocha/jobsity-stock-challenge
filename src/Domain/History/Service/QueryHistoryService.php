@@ -4,8 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domain\History\Service;
 
-use App\Model\User;
 use App\Domain\Stock\Repository\StockQuoteLogRepository;
+use App\Model\User;
 
 final class QueryHistoryService
 {

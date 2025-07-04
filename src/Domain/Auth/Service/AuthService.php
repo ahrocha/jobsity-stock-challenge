@@ -2,8 +2,8 @@
 
 namespace App\Domain\Auth\Service;
 
-use App\Domain\User\Repository\UserRepository;
 use App\Domain\Auth\Exception\InvalidCredentialsException;
+use App\Domain\User\Repository\UserRepository;
 use Firebase\JWT\JWT;
 use InvalidArgumentException;
 
