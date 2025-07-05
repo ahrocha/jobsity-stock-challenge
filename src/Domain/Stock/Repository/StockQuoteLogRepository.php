@@ -18,14 +18,16 @@ final class StockQuoteLogRepository
      */
     public function saveLog(User $user, array $quoteData): StockQuoteLog
     {
+        $normalize = fn($value) => ($value === 'N/A' || $value === null) ? null : $value;
+
         return StockQuoteLog::create([
             'user_id' => $user->id,
             'stock_symbol' => $quoteData['symbol'],
             'stock_name' => $quoteData['name'] ?? null,
-            'open_price' => $quoteData['open'] ?? null,
-            'high_price' => $quoteData['high'] ?? null,
-            'low_price' => $quoteData['low'] ?? null,
-            'close_price' => $quoteData['close'] ?? null,
+            'open_price' => $normalize($quoteData['open'] ?? null),
+            'high_price' => $normalize($quoteData['high'] ?? null),
+            'low_price' => $normalize($quoteData['low'] ?? null),
+            'close_price' => $normalize($quoteData['close'] ?? null),
             'queried_at' => Carbon::now(),
         ]);
     }
