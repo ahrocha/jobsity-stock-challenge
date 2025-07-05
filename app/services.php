@@ -141,13 +141,8 @@ return function (ContainerBuilder $containerBuilder) {
         },
 
         EmailSender::class => function (ContainerInterface $c) {
-            $senderEmail = $_ENV['MAILEN_FROM_ADDRESS'] ?? 'phpchallenge@jobsity.io';
-            $senderName = $_ENV['MAILEN_FROM_NAME'] ?? 'PHP Challenge';
-
             return new EmailSender(
                 $c->get(Swift_Mailer::class),
-                $senderEmail,
-                $senderName,
                 $c->get(LoggerInterface::class)
             );
         },
