@@ -49,8 +49,6 @@ final class SendStockQuoteEmailCommand
             throw new RuntimeException(sprintf('User with ID %d not found for email command.', $payload['user_id']));
         }
 
-        $payload['quote_data']['body'] += "\n\nThis email was sent using RabbitMQ consumer.";
-
         $emailMessage = $this->emailMessageFactory->create([
             'user' => $user,
             'quote_data' => $payload['quote_data']
