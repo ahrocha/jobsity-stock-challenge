@@ -18,7 +18,7 @@ final class StockQuoteLogRepository
      */
     public function saveLog(User $user, array $quoteData): StockQuoteLog
     {
-        $normalize = fn($value) => ($value === 'N/A' || $value === null) ? null : $value;
+        $normalize = fn ($value) => ($value === 'N/A' || $value === null) ? null : $value;
 
         return StockQuoteLog::create([
             'user_id' => $user->id,

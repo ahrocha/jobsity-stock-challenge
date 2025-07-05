@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace App\Console;
 
-use App\Domain\MessageBroker\Consumer\RabbitMQConsumer;
+use App\Domain\MessageBroker\Interface\ConsumerInterface;
 use PhpAmqpLib\Connection\AMQPStreamConnection;
 use Psr\Container\ContainerInterface;
 use Psr\Log\LoggerInterface;
 
 class RunConsumerCommand
 {
-    private RabbitMQConsumer $consumer;
+    private ConsumerInterface $consumer;
     private ?AMQPStreamConnection $connection;
     private ContainerInterface $container;
     private LoggerInterface $logger;
@@ -19,7 +19,7 @@ class RunConsumerCommand
     public function __construct(ContainerInterface $container)
     {
         $this->container = $container;
-        $this->consumer = $container->get(RabbitMQConsumer::class);
+        $this->consumer = $container->get(ConsumerInterface::class);
         $this->connection = $container->has(AMQPStreamConnection::class)
             ? $container->get(AMQPStreamConnection::class)
             : null;
