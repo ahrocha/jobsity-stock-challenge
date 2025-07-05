@@ -8,6 +8,7 @@ DOCKER_COMPOSE_CMD := docker compose
 
 help:
 	@echo "Targets:"
+	@echo "  make env-check        - Checks if the .env file exists, and copies from .env.sample if not."
 	@echo "  make start            - Builds and starts Docker containers, then runs composer install inside the PHP container."
 	@echo "  make stop             - Stops Docker containers."
 	@echo "  make bash             - Enters a bash shell inside the PHP container."
