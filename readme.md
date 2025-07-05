@@ -1,6 +1,9 @@
 
 ## Getting Started
 
+### Video
+https://www.loom.com/share/d91ffa9e6d83466c828f4dfc8637c82b?sid=3043a82c-6765-4b13-b71d-2300989849b3
+
 ### Clone the Repository
 
 ```bash
@@ -90,7 +93,8 @@ make cs-fix
 ```
 
 
-
+---
+---
 
 
 
