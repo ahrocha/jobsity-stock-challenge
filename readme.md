@@ -1,6 +1,98 @@
-<div align="center">
-    <img src="https://media.licdn.com/dms/image/D4E0BAQETyObSEmZH-A/company-logo_200_200/0/1693956448491/jobsity_llc_logo?e=1723075200&v=beta&t=rGq4fY1cprFyIaSabim0_bgb-QLCbJUk6Es9dXuua1w"/>
-</div>
+
+## Getting Started
+
+### Clone the Repository
+
+```bash
+git clone https://git.jobsity.com/ahrocha/php-challenge.git
+cd php-challenge
+```
+
+### Prerequisites
+
+- Git
+- Docker
+- Docker Compose
+- Make
+
+---
+
+## Installation & Setup
+
+### 1. Environment Setup
+
+If the `.env` file is missing, it will be automatically created from `.env.sample` if you run
+
+```bash
+make env-check
+```
+
+### 2. Build and Start the Application
+
+```bash
+make start
+```
+
+This command will:
+
+- Build Docker containers
+- Create `.env` file if needed
+- Install dependencies via Composer
+- Start the app at [http://localhost:8080](http://localhost:8080)
+
+---
+
+## Useful Commands
+
+| Command                | Description                                                   |
+|------------------------|---------------------------------------------------------------|
+| `make start`           | Builds and starts Docker containers, runs `composer install`  |
+| `make env-check`       | Checks if .env exists and, if not, create it                  |
+| `make stop`            | Stops all Docker containers                                   |
+| `make reset`           | Stops and removes all containers, volumes, and orphans        |
+| `make bash`            | Enters a bash shell inside the PHP container                  |
+| `make test`            | Runs PHPUnit tests                                            |
+| `make cs-check`        | Checks code style (dry run) using PHP CS Fixer                |
+| `make cs-fix`          | Fixes code style violations                                   |
+| `make phpstan`         | Runs static analysis with PHPStan                             |
+| `make phpstan-clear`   | Clears PHPStan's cache                                        |
+| `make migrate`         | Runs database migrations                                      |
+| `make consume-email`   | Starts the RabbitMQ email consumer                            |
+| `make logs`            | Follows logs of all Docker containers                         |
+
+---
+
+## Services
+
+- **PHP API**: http://localhost:8080  
+- **Database**: accessible via Docker network  
+- **RabbitMQ**: ensure environment variables are set correctly in `.env`
+- **Adminer**: http://localhost:8888
+
+---
+
+## Running Tests
+
+```bash
+make test
+```
+
+---
+
+## Code Quality
+
+Run static analysis and fix style:
+
+```bash
+make phpstan
+make cs-check
+make cs-fix
+```
+
+
+
+
+
 
 ## Description
 This Challenge is designed to test your abilities building backend web projects in PHP. Show us your best skills and knowledge in good practices and standards.
